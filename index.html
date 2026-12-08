@@ -1,0 +1,3067 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Peanut &amp; Butter's Woodland Quest</title>
+  <meta name="description" content="Whimsical forest two-player gamified co-op household chore dashboard for Peanut & Butter." />
+  <!-- iPad / iOS Web App (Add to Home Screen) Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Woodland Quest" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#1B3025" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%231B3025'/%3E%3Ccircle cx='90' cy='90' r='64' fill='%2359986B' opacity='0.24'/%3E%3Ctext x='90' y='112' text-anchor='middle' font-size='84'%3E%F0%9F%8C%BF%3C/text%3E%3C/svg%3E" />
+
+  <style>
+    /* ==========================================================================
+       Design System — Whimsical Forest Glade
+       Sunlit Moss & Fern (Light) + Moonlit Pine & Firefly (Dark)
+       Zero external dependencies — 100% offline iPad ready
+       ========================================================================== */
+    :root {
+      --bg-page: #E9F0E6;
+      --bg-surface: #FAFBF7;
+      --bg-surface-2: #E1EBDE;
+      --bg-elevated: #FFFFFF;
+      --border-subtle: #CCDBC7;
+      --border-strong: #A7C0A1;
+
+      --text-primary: #182B21;
+      --text-secondary: #435D4F;
+      --text-muted: #688072;
+
+      /* Peanut: Woodland Wildberry Rose */
+      --p1: #B34D65;
+      --p1-soft: #FBECEF;
+      --p1-border: #E5B2BF;
+
+      /* Butter: Sunlit Honey Amber */
+      --p2: #B87616;
+      --p2-soft: #FDF3DF;
+      --p2-border: #E8CA8C;
+
+      /* Firefly Gold */
+      --gold: #C28215;
+      --gold-bright: #E2A326;
+      --gold-soft: #FCF3DC;
+      --gold-border: #E8CB85;
+
+      /* Enchanted Moss & Brook */
+      --coop: #2A745A;
+      --coop-soft: #E2F3EC;
+      --coop-border: #9CCDBB;
+
+      /* Cat Lounge Accent */
+      --cat-accent: #8C5B3E;
+      --cat-soft: #F6EFE8;
+      --cat-border: #DFCBB9;
+
+      --danger: #BF3E3E;
+      --danger-soft: #FDECEC;
+      --success: #2C7A4B;
+      --success-soft: #E3F4EA;
+
+      --shadow-sm: 0 2px 6px rgba(24, 43, 33, 0.06);
+      --shadow-md: 0 6px 18px rgba(24, 43, 33, 0.09);
+      --shadow-lg: 0 14px 36px rgba(24, 43, 33, 0.18);
+
+      --radius-sm: 11px;
+      --radius-md: 16px;
+      --radius-lg: 20px;
+      --radius-pill: 999px;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #111D17;
+      --bg-surface: #1A2A22;
+      --bg-surface-2: #22352C;
+      --bg-elevated: #263B31;
+      --border-subtle: #314B3E;
+      --border-strong: #466857;
+
+      --text-primary: #EEF5EF;
+      --text-secondary: #AEC4B6;
+      --text-muted: #7F9A8A;
+
+      --p1: #E37991;
+      --p1-soft: rgba(227, 121, 145, 0.16);
+      --p1-border: rgba(227, 121, 145, 0.42);
+
+      --p2: #E8AF4A;
+      --p2-soft: rgba(232, 175, 74, 0.16);
+      --p2-border: rgba(232, 175, 74, 0.42);
+
+      --gold: #F0BC4D;
+      --gold-bright: #F7CB69;
+      --gold-soft: rgba(240, 188, 77, 0.15);
+      --gold-border: rgba(240, 188, 77, 0.4);
+
+      --coop: #54BA95;
+      --coop-soft: rgba(84, 186, 149, 0.15);
+      --coop-border: rgba(84, 186, 149, 0.4);
+
+      --cat-accent: #D7A484;
+      --cat-soft: rgba(215, 164, 132, 0.14);
+      --cat-border: rgba(215, 164, 132, 0.35);
+
+      --danger: #EC6D6D;
+      --danger-soft: rgba(236, 109, 109, 0.16);
+      --success: #55C483;
+      --success-soft: rgba(85, 196, 131, 0.16);
+
+      --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.32);
+      --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(84, 162, 114, 0.14) 0%, transparent 38%),
+        radial-gradient(circle at 88% 12%, rgba(226, 163, 38, 0.12) 0%, transparent 36%),
+        radial-gradient(circle at 50% 96%, rgba(42, 116, 90, 0.1) 0%, transparent 45%);
+      background-attachment: fixed;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100%;
+    }
+
+    .app-shell {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    input, select, textarea {
+      font-family: inherit;
+      font-size: 15px;
+      color: var(--text-primary);
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    input:focus, select:focus, textarea:focus { border-color: var(--coop); }
+
+    /* ==========================================================================
+       Top Header — Player Cards & Co-op Guild Bank
+       ========================================================================== */
+    .top-header {
+      display: grid;
+      grid-template-columns: 1fr 295px 1fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .player-card {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .player-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+    }
+
+    .player-card.p1::before { background: var(--p1); }
+    .player-card.p2::before { background: var(--p2); }
+
+    .player-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .player-identity {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .avatar-badge {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      flex-shrink: 0;
+      border: 2px solid var(--border-subtle);
+      background: var(--bg-surface-2);
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .avatar-badge svg { width: 100%; height: 100%; display: block; }
+    .p1 .avatar-badge { background: var(--p1-soft); border-color: var(--p1-border); }
+    .p2 .avatar-badge { background: var(--p2-soft); border-color: var(--p2-border); }
+
+    .mini-avatar {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+
+    .mini-avatar svg { width: 100%; height: 100%; }
+
+    .player-name-block { min-width: 0; }
+    .player-name-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .player-name {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .prestige-stars { color: var(--gold-bright); font-size: 15px; letter-spacing: 1px; }
+    .player-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .player-currencies { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .gold-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--gold-soft);
+      border: 1.5px solid var(--gold-border);
+      color: var(--gold);
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      font-weight: 800;
+      font-size: 15px;
+    }
+
+    .xp-bar-wrap { display: flex; flex-direction: column; gap: 4px; }
+    .xp-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .progress-track {
+      height: 10px;
+      background: var(--bg-surface-2);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: var(--radius-pill);
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .p1 .progress-fill { background: var(--p1); }
+    .p2 .progress-fill { background: var(--p2); }
+    .coop-fill { background: var(--coop); }
+
+    .player-bottom-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .streak-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .streak-mult {
+      background: var(--gold);
+      color: #fff;
+      padding: 1px 7px;
+      border-radius: var(--radius-pill);
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+
+    .shield-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      min-height: 34px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-surface-2);
+      border: 1.5px solid var(--border-subtle);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .shield-btn:hover:not(:disabled) { border-color: var(--coop); color: var(--coop); }
+    .shield-btn.active { background: var(--coop-soft); border-color: var(--coop); color: var(--coop); }
+
+    .prestige-btn {
+      background: var(--gold);
+      color: #fff;
+      padding: 5px 12px;
+      min-height: 34px;
+      border-radius: var(--radius-pill);
+      font-size: 12.5px;
+      font-weight: 800;
+      box-shadow: 0 2px 8px rgba(194, 130, 21, 0.35);
+    }
+
+    .guild-card {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 13px 15px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .guild-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: var(--coop);
+    }
+
+    .guild-header { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .guild-label { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--coop); }
+    .clock-pill { font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--text-secondary); background: var(--bg-surface-2); padding: 3px 8px; border-radius: var(--radius-pill); }
+    .guild-amount { font-size: 26px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.1; display: flex; align-items: baseline; gap: 6px; }
+    .guild-amount span { font-size: 12.5px; font-weight: 700; color: var(--text-muted); letter-spacing: 0; }
+    .guild-status-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+    .sync-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: var(--radius-pill); font-size: 11.5px; font-weight: 700; background: var(--bg-surface-2); color: var(--text-muted); }
+    .sync-badge.synced { background: var(--success-soft); color: var(--success); }
+
+    /* ==========================================================================
+       Navigation Bar
+       ========================================================================== */
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 6px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      flex: 1;
+    }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+
+    .nav-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 14px;
+      min-height: 46px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .nav-tab:hover { background: var(--bg-surface-2); color: var(--text-primary); }
+    .nav-tab.active { background: var(--coop); color: #fff; }
+
+    .nav-badge {
+      background: var(--gold-bright);
+      color: #182B21;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: var(--radius-pill);
+    }
+
+    .nav-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 11px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+    .icon-btn:hover { border-color: var(--border-strong); color: var(--text-primary); }
+
+    /* ==========================================================================
+       Woodland Journey Map (Level Progression Trail)
+       ========================================================================== */
+    .journey-map-shell {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 16px;
+    }
+
+    .map-canvas-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border-subtle);
+      background: #DCEAD7;
+    }
+
+    [data-theme="dark"] .map-canvas-wrap {
+      background: #16261E;
+    }
+
+    .map-svg {
+      display: block;
+      width: 100%;
+      min-width: 820px;
+      height: auto;
+    }
+
+    .milestone-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .milestone-card {
+      background: var(--bg-elevated);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .milestone-card.reached {
+      border-color: var(--coop-border);
+      background: var(--coop-soft);
+    }
+
+    .milestone-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .milestone-lv {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--coop);
+    }
+
+    .milestone-reward-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--gold-soft);
+      color: var(--gold);
+      width: fit-content;
+    }
+
+    /* ==========================================================================
+       Wardrobe & Character Customizer
+       ========================================================================== */
+    .wardrobe-layout {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .wardrobe-stage {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      position: sticky;
+      top: 14px;
+    }
+
+    .portrait-showcase {
+      width: 210px;
+      height: 210px;
+      border-radius: 28px;
+      overflow: hidden;
+      border: 3px solid var(--border-strong);
+      box-shadow: var(--shadow-md);
+      background: var(--bg-surface-2);
+    }
+
+    .portrait-showcase svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .equipped-summary {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: var(--bg-surface-2);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      font-size: 13px;
+    }
+
+    .equipped-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .wardrobe-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 11px;
+    }
+
+    .wardrobe-item-card {
+      background: var(--bg-elevated);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .wardrobe-item-card.equipped {
+      border-color: var(--coop);
+      background: var(--coop-soft);
+    }
+
+    .wardrobe-item-card.locked {
+      opacity: 0.78;
+    }
+
+    .wardrobe-item-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .wardrobe-swatch {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      background: var(--bg-surface-2);
+      border: 1.5px solid var(--border-subtle);
+      flex-shrink: 0;
+    }
+
+    .wardrobe-btn {
+      width: 100%;
+      min-height: 42px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .wardrobe-btn.buy { background: var(--gold); color: #fff; }
+    .wardrobe-btn.equip { background: var(--bg-surface-2); border: 1.5px solid var(--border-strong); color: var(--text-primary); }
+    .wardrobe-btn.equip:hover { border-color: var(--coop); color: var(--coop); }
+    .wardrobe-btn.active { background: var(--coop); color: #fff; }
+    .wardrobe-btn.locked { background: var(--bg-surface-2); color: var(--text-muted); border: 1px dashed var(--border-strong); }
+
+    /* ==========================================================================
+       Cat Corner
+       ========================================================================== */
+    .cat-corner {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--cat-border);
+      border-radius: var(--radius-lg);
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .cat-corner-intro { display: flex; align-items: center; gap: 10px; }
+    .cat-corner-title { font-size: 15.5px; font-weight: 800; color: var(--text-primary); }
+    .cat-corner-sub { font-size: 12.5px; color: var(--text-secondary); }
+    .cat-cards-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; flex: 1; justify-content: flex-end; }
+
+    .cat-mini-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--cat-soft);
+      border: 1.5px solid var(--cat-border);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+    }
+
+    .cat-svg-wrap { width: 44px; height: 44px; flex-shrink: 0; transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .cat-mini-card.purring .cat-svg-wrap { transform: scale(1.18) rotate(-5deg); }
+    .cat-meta { display: flex; flex-direction: column; min-width: 72px; }
+    .cat-name { font-weight: 800; font-size: 14.5px; line-height: 1.2; }
+    .cat-pets-count { font-size: 11.5px; font-weight: 700; color: var(--cat-accent); }
+    .pet-btn-group { display: flex; gap: 6px; }
+
+    .pet-btn {
+      min-height: 40px;
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 1.5px solid transparent;
+      white-space: nowrap;
+    }
+    .pet-btn.p1 { background: var(--p1-soft); border-color: var(--p1-border); color: var(--p1); }
+    .pet-btn.p1:hover:not(:disabled) { background: var(--p1); color: #fff; }
+    .pet-btn.p2 { background: var(--p2-soft); border-color: var(--p2-border); color: var(--p2); }
+    .pet-btn.p2:hover:not(:disabled) { background: var(--p2); color: #fff; }
+
+    /* ==========================================================================
+       Main Workspace Views (Quests, Bounties, Shop, Trophies, Settings)
+       ========================================================================== */
+    .view-panel { display: none; animation: fadeIn 0.2s ease; }
+    .view-panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .quest-split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+    .loadout-column {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .loadout-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 12px; border-bottom: 1.5px solid var(--border-subtle); }
+    .loadout-title-group { display: flex; flex-direction: column; gap: 2px; }
+    .loadout-owner-tag { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; display: inline-flex; align-items: center; gap: 6px; }
+    .p1-text { color: var(--p1); }
+    .p2-text { color: var(--p2); }
+    .loadout-name { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+
+    .daily-progress-pill { font-size: 12.5px; font-weight: 800; padding: 6px 12px; border-radius: var(--radius-pill); background: var(--bg-surface-2); color: var(--text-secondary); white-space: nowrap; }
+    .daily-progress-pill.all-done { background: var(--success-soft); color: var(--success); }
+
+    .section-heading { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-muted); margin-bottom: 8px; }
+    .chore-list { display: flex; flex-direction: column; gap: 9px; }
+
+    .chore-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      min-height: 62px;
+      background: var(--bg-elevated);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .chore-item.completed { background: var(--bg-surface-2); border-color: transparent; opacity: 0.72; }
+    .chore-item.stealable { border-color: var(--danger); background: var(--danger-soft); }
+
+    .chore-check-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 13px;
+      border: 2px solid var(--border-strong);
+      background: var(--bg-surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 800;
+      flex-shrink: 0;
+      color: transparent;
+    }
+    .p1-col .chore-check-btn:hover:not(:disabled) { border-color: var(--p1); }
+    .p2-col .chore-check-btn:hover:not(:disabled) { border-color: var(--p2); }
+    .chore-item.completed .chore-check-btn { background: var(--success); border-color: var(--success); color: #fff; }
+
+    .chore-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .chore-title { font-size: 16px; font-weight: 700; line-height: 1.25; }
+    .chore-item.completed .chore-title { text-decoration: line-through; color: var(--text-secondary); }
+    .chore-note { font-size: 12.5px; color: var(--text-muted); }
+    .chore-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .xp-tag { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: var(--radius-pill); background: var(--gold-soft); color: var(--gold); font-size: 13px; font-weight: 800; white-space: nowrap; }
+    .steal-btn { padding: 8px 12px; min-height: 42px; border-radius: var(--radius-sm); background: var(--danger); color: #fff; font-size: 12.5px; font-weight: 800; white-space: nowrap; }
+    .cover-btn { padding: 6px 10px; min-height: 38px; border-radius: var(--radius-sm); background: var(--bg-surface-2); border: 1px solid var(--border-subtle); color: var(--text-secondary); font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .cover-btn:hover { border-color: var(--coop); color: var(--coop); }
+    .repeat-pill { font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: var(--radius-pill); background: var(--coop-soft); color: var(--coop); }
+    .steal-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--danger-soft); border: 1.5px solid var(--danger); color: var(--danger); padding: 10px 16px; border-radius: var(--radius-md); margin-bottom: 14px; font-weight: 700; font-size: 14px; }
+
+    .section-card { background: var(--bg-surface); border: 1.5px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 18px; box-shadow: var(--shadow-sm); margin-bottom: 16px; }
+    .card-header-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+    .card-title { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
+    .card-subtitle { font-size: 13px; color: var(--text-secondary); margin: 2px 0 0; }
+
+    .bounty-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 12px; }
+    .bounty-card { background: var(--bg-elevated); border: 1.5px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+    .bounty-card.claimed { background: var(--bg-surface-2); opacity: 0.72; }
+    .bounty-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .status-pill { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; padding: 3px 8px; border-radius: var(--radius-pill); background: var(--bg-surface-2); color: var(--text-secondary); }
+    .status-pill.core { background: var(--p1-soft); color: var(--p1); }
+    .bounty-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .claim-btn { min-height: 44px; padding: 8px 10px; border-radius: var(--radius-sm); font-size: 13.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1.5px solid transparent; }
+    .claim-btn.p1 { background: var(--p1-soft); border-color: var(--p1-border); color: var(--p1); }
+    .claim-btn.p1:hover:not(:disabled) { background: var(--p1); color: #fff; }
+    .claim-btn.p2 { background: var(--p2-soft); border-color: var(--p2-border); color: var(--p2); }
+    .claim-btn.p2:hover:not(:disabled) { background: var(--p2); color: #fff; }
+
+    .filter-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .filter-pill { min-height: 40px; padding: 6px 14px; border-radius: var(--radius-pill); background: var(--bg-surface-2); border: 1.5px solid var(--border-subtle); font-size: 13.5px; font-weight: 700; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 6px; }
+    .filter-pill.active { background: var(--coop); border-color: var(--coop); color: #fff; }
+
+    .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+    .prize-card { background: var(--bg-elevated); border: 1.5px solid var(--border-subtle); border-radius: var(--radius-md); padding: 15px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+    .prize-card.coop-prize { border-color: var(--coop-border); background: var(--coop-soft); }
+    .prize-tier { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+    .prize-name { font-size: 16.5px; font-weight: 800; margin: 2px 0 4px; }
+    .prize-desc { font-size: 13px; color: var(--text-secondary); }
+    .prize-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 8px; border-top: 1px solid var(--border-subtle); }
+    .redeem-btn { min-height: 44px; padding: 8px 16px; border-radius: var(--radius-sm); background: var(--gold); color: #fff; font-size: 13.5px; font-weight: 800; }
+    .redeem-btn.coop { background: var(--coop); }
+
+    .inventory-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+    .coupon-card { background: var(--bg-elevated); border: 1.5px dashed var(--gold-border); border-radius: var(--radius-md); padding: 13px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .fulfill-btn { min-height: 42px; padding: 6px 14px; border-radius: var(--radius-sm); background: var(--success); color: #fff; font-size: 13px; font-weight: 800; white-space: nowrap; }
+
+    .trophy-layout { display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px; align-items: start; }
+    .badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+    .badge-card { background: var(--bg-elevated); border: 1.5px solid var(--border-subtle); border-radius: var(--radius-md); padding: 13px; display: flex; flex-direction: column; gap: 8px; }
+    .badge-card.unlocked { border-color: var(--gold-border); background: var(--gold-soft); }
+    .badge-head { display: flex; align-items: center; gap: 10px; }
+    .badge-icon { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; background: var(--bg-surface-2); flex-shrink: 0; }
+    .badge-card.unlocked .badge-icon { background: var(--gold); color: #fff; }
+    .badge-card:not(.unlocked) .badge-icon { filter: grayscale(1); opacity: 0.65; }
+
+    .log-list { display: flex; flex-direction: column; gap: 8px; max-height: 580px; overflow-y: auto; }
+    .log-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); font-size: 13.5px; }
+    .undo-btn { min-height: 36px; padding: 4px 11px; border-radius: var(--radius-sm); background: var(--bg-surface-2); border: 1px solid var(--border-strong); font-size: 12px; font-weight: 800; color: var(--text-primary); white-space: nowrap; }
+    .undo-btn:hover { border-color: var(--danger); color: var(--danger); }
+
+    .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .form-row { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+    .form-field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 140px; }
+    .form-field label { font-size: 12px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; }
+
+    .primary-btn { min-height: 44px; padding: 10px 18px; border-radius: var(--radius-sm); background: var(--coop); color: #fff; font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+    .secondary-btn { min-height: 44px; padding: 10px 16px; border-radius: var(--radius-sm); background: var(--bg-surface-2); border: 1.5px solid var(--border-strong); color: var(--text-primary); font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+    .danger-btn { min-height: 44px; padding: 10px 16px; border-radius: var(--radius-sm); background: var(--danger-soft); border: 1.5px solid var(--danger); color: var(--danger); font-size: 14px; font-weight: 800; }
+
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border-subtle); }
+    .toggle-row:last-child { border-bottom: none; }
+
+    .avatar-picker { display: flex; gap: 6px; flex-wrap: wrap; }
+    .avatar-opt { width: 46px; height: 46px; border-radius: 12px; font-size: 22px; background: var(--bg-surface-2); border: 1.5px solid var(--border-subtle); display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 0; }
+    .avatar-opt svg { width: 100%; height: 100%; }
+    .avatar-opt.selected { border-color: var(--coop); box-shadow: 0 0 0 2px var(--coop-soft); }
+
+    .admin-list { display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow-y: auto; margin-top: 10px; }
+    .admin-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); font-size: 13.5px; }
+
+    /* Modals & Toasts */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 28, 21, 0.62); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal-box { background: var(--bg-surface); border: 1.5px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 22px; width: 100%; max-width: 480px; box-shadow: var(--shadow-lg); display: flex; flex-direction: column; gap: 14px; }
+    .modal-title { font-size: 20px; font-weight: 800; margin: 0; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
+
+    .toast-stack { position: fixed; bottom: 20px; right: 20px; z-index: 1100; display: flex; flex-direction: column; gap: 8px; pointer-events: none; max-width: 390px; }
+    .toast { background: #1B3025; color: #F4FAF5; padding: 12px 16px; border-radius: var(--radius-md); box-shadow: var(--shadow-lg); font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 10px; animation: toastIn 0.25s cubic-bezier(0.22, 1, 0.36, 1); pointer-events: auto; }
+    .toast.gold { background: var(--gold); color: #fff; }
+    .toast.success { background: var(--coop); color: #fff; }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(14px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+    @media (max-width: 1020px) {
+      .top-header { grid-template-columns: 1fr 1fr; }
+      .guild-card { grid-column: 1 / -1; order: -1; }
+      .trophy-layout, .settings-grid, .wardrobe-layout { grid-template-columns: 1fr; }
+      .wardrobe-stage { position: static; }
+    }
+
+    @media (max-width: 760px) {
+      .top-header, .quest-split { grid-template-columns: 1fr; }
+      .nav-bar { flex-wrap: wrap; }
+      .cat-cards-row { justify-content: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== TOP HEADER ==================== -->
+    <header class="top-header" id="topHeader"></header>
+
+    <!-- ==================== NAVIGATION ==================== -->
+    <nav class="nav-bar" aria-label="Dashboard sections">
+      <div class="nav-tabs" id="navTabs">
+        <button class="nav-tab active" data-tab="quests" id="tab-quests">🌿 Quests</button>
+        <button class="nav-tab" data-tab="journey" id="tab-journey">🗺️ Journey Map</button>
+        <button class="nav-tab" data-tab="wardrobe" id="tab-wardrobe">🧥 Wardrobe</button>
+        <button class="nav-tab" data-tab="bounties" id="tab-bounties">🍄 Bounties</button>
+        <button class="nav-tab" data-tab="shop" id="tab-shop">
+          ✨ Prize Shop <span class="nav-badge tabular" id="pendingCouponBadge" style="display:none">0</span>
+        </button>
+        <button class="nav-tab" data-tab="trophies" id="tab-trophies">🏅 Trophies</button>
+        <button class="nav-tab" data-tab="settings" id="tab-settings">⚙️ Settings</button>
+      </div>
+      <div class="nav-actions">
+        <button class="icon-btn" id="quickSwapBtn" title="Swap Weekly Loadouts">🔄 Swap</button>
+        <button class="icon-btn" id="themeToggleBtn" title="Toggle Sunlit / Moonlit Forest">🌙</button>
+      </div>
+    </nav>
+
+    <!-- ==================== VIEWS ==================== -->
+    <main>
+      <section class="view-panel active" id="view-quests"></section>
+      <section class="view-panel" id="view-journey"></section>
+      <section class="view-panel" id="view-wardrobe"></section>
+      <section class="view-panel" id="view-bounties"></section>
+      <section class="view-panel" id="view-shop"></section>
+      <section class="view-panel" id="view-trophies"></section>
+      <section class="view-panel" id="view-settings"></section>
+    </main>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal-box" id="modalBox"></div>
+  </div>
+
+  <!-- Toasts -->
+  <div class="toast-stack" id="toastStack"></div>
+
+  <script>
+    /* ========================================================================
+       PEANUT & BUTTER'S WOODLAND QUEST
+       Whimsical Forest Co-op Dashboard + Journey Map + Live SVG Wardrobe
+       ======================================================================== */
+
+    const STORAGE_KEY = 'woodland_quest_dashboard_v2';
+    const DAILY_CAT_PET_CAP = 10;
+
+    // 10 Levels + Woodland Map Landmarks & Coordinates on the 1000x340 winding trail
+    const LEVELS = [
+      { level: 1, xp: 0,     title: 'Apartment Apprentice',      landmark: 'Mossy Cottage',       icon: '🏡', x: 75,  y: 255, unlockText: 'Starting Glade' },
+      { level: 2, xp: 250,   title: 'Clutter Scout',             landmark: 'Mushroom Clearing',   icon: '🍄', x: 175, y: 150, unlockText: '+100g & Baby Sprout Buddy' },
+      { level: 3, xp: 600,   title: 'Sink Squire',               landmark: 'Whispering Brook',    icon: '🌊', x: 275, y: 245, unlockText: '+100g Level Bonus' },
+      { level: 4, xp: 1100,  title: 'Floor Ranger',              landmark: 'Fern Hollow',         icon: '🌿', x: 380, y: 130, unlockText: '+100g & Starlight Frames' },
+      { level: 5, xp: 1800,  title: 'Domestic Knight',           landmark: 'Lantern Bridge',      icon: '🏮', x: 490, y: 235, unlockText: '+100g & Starlight Aurora Backdrop' },
+      { level: 6, xp: 2800,  title: 'Sanctuary Warden',          landmark: 'Ancient Oak Keep',    icon: '🌳', x: 595, y: 120, unlockText: '+100g & Golden Leaf Crown' },
+      { level: 7, xp: 4200,  title: 'Order Mage',                landmark: 'Moonlit Glade',       icon: '🌙', x: 700, y: 225, unlockText: '+100g & Archmage Golden Mantle' },
+      { level: 8, xp: 6000,  title: 'Boss Battle Veteran',       landmark: 'Dragonfly Ridge',     icon: '🦋', x: 795, y: 125, unlockText: '+100g Level Bonus' },
+      { level: 9, xp: 8500,  title: 'High Paladin of Clean',     landmark: 'Starlight Canopy',    icon: '✨', x: 875, y: 215, unlockText: '+100g & Enchanted Prism Backdrop' },
+      { level: 10, xp: 12000, title: 'Grand Archmage of the Home', landmark: 'Archmage Treehouse', icon: '🏰', x: 940, y: 95,  unlockText: '+100g, Archmage Star Tiara & Prestige ★' }
+    ];
+
+    // Wardrobe Catalog — unlocked via Gold OR by reaching Level/XP milestones!
+    const WARDROBE_ITEMS = [
+      // OUTFITS
+      { id: 'outfit_default',  slot: 'outfit',    name: 'Woodland Tunic',        icon: '👕', desc: 'Cozy everyday forest wear', costGold: 0,   reqLevel: 1 },
+      { id: 'outfit_mushroom', slot: 'outfit',    name: 'Mushroom Knit Sweater', icon: '🍄', desc: 'Warm crimson-and-cream spotted knit', costGold: 60,  reqLevel: 1 },
+      { id: 'outfit_cathoodie',slot: 'outfit',    name: 'Cozy Cat Hoodie',       icon: '🐾', desc: 'Soft slate hoodie with little paw print', costGold: 100, reqLevel: 1 },
+      { id: 'outfit_wizard',   slot: 'outfit',    name: 'Starry Wizard Robe',    icon: '🔮', desc: 'Deep pine robe stitched with gold stars', costGold: 120, reqLevel: 1 },
+      { id: 'outfit_ranger',   slot: 'outfit',    name: 'Forest Ranger Cloak',   icon: '🏹', desc: 'Mossy hooded cloak with brass clasp', costGold: 150, reqLevel: 1 },
+      { id: 'outfit_royal',    slot: 'outfit',    name: 'Berry Velvet Cape',     icon: '👑', desc: 'Plush royal woodland cape with fur trim', costGold: 240, reqLevel: 1 },
+      { id: 'outfit_archmage', slot: 'outfit',    name: 'Archmage Golden Mantle',icon: '🌟', desc: 'Unlocked by reaching Level 7 (4,200 XP)', costGold: 0, reqLevel: 7 },
+
+      // HATS & HEADPIECES
+      { id: 'hat_none',        slot: 'hat',       name: 'Natural Hair',          icon: '✨', desc: 'No hat or headpiece', costGold: 0, reqLevel: 1 },
+      { id: 'hat_flowers',     slot: 'hat',       name: 'Wildflower Crown',      icon: '🌸', desc: 'Woven daisies, roses & fern leaves', costGold: 50, reqLevel: 1 },
+      { id: 'hat_acorn',       slot: 'hat',       name: 'Acorn Beret',           icon: '🌰', desc: 'Whimsical chestnut woodland beret', costGold: 70, reqLevel: 1 },
+      { id: 'hat_catears',     slot: 'hat',       name: 'Velvet Cat Ears',       icon: '🐱', desc: 'Matching kitty ears headband', costGold: 85, reqLevel: 1 },
+      { id: 'hat_mushroom',    slot: 'hat',       name: 'Toadstool Cap',         icon: '🍄', desc: 'Playful red-and-cream mushroom hat', costGold: 95, reqLevel: 1 },
+      { id: 'hat_witch',       slot: 'hat',       name: 'Mossy Wizard Hat',      icon: '🧙', desc: 'Pointed forest hat with gold band', costGold: 140, reqLevel: 1 },
+      { id: 'hat_leafcrown',   slot: 'hat',       name: 'Golden Leaf Crown',     icon: '🌿', desc: 'Unlocked by reaching Level 6 (2,800 XP)', costGold: 0, reqLevel: 6 },
+      { id: 'hat_tiara',       slot: 'hat',       name: 'Archmage Star Tiara',   icon: '👑', desc: 'Unlocked by reaching Level 10 (12,000 XP)', costGold: 0, reqLevel: 10 },
+
+      // GLASSES STYLES (Signature glasses, restyled!)
+      { id: 'glasses_classic', slot: 'glasses',   name: 'Classic Frames',        icon: '👓', desc: 'Signature dark woodland frames', costGold: 0, reqLevel: 1 },
+      { id: 'glasses_gold',    slot: 'glasses',   name: 'Golden Wireframes',     icon: '✨', desc: 'Delicate burnished brass frames', costGold: 40, reqLevel: 1 },
+      { id: 'glasses_rose',    slot: 'glasses',   name: 'Roseberry Frames',      icon: '🌺', desc: 'Warm rosy frames with subtle blush tint', costGold: 65, reqLevel: 1 },
+      { id: 'glasses_emerald', slot: 'glasses',   name: 'Emerald Forest Frames', icon: '🍀', desc: 'Rich pine-emerald frames', costGold: 65, reqLevel: 1 },
+      { id: 'glasses_star',    slot: 'glasses',   name: 'Starlight Mystic Frames',icon: '⭐', desc: 'Unlocked by reaching Level 4 (1,100 XP)', costGold: 0, reqLevel: 4 },
+
+      // ACCESSORIES / COMPANIONS
+      { id: 'acc_none',        slot: 'accessory', name: 'None',                  icon: '🍃', desc: 'No shoulder companion', costGold: 0, reqLevel: 1 },
+      { id: 'acc_butterfly',   slot: 'accessory', name: 'Woodland Butterfly',    icon: '🦋', desc: 'A tiny blue morpho fluttering nearby', costGold: 45, reqLevel: 1 },
+      { id: 'acc_firefly',     slot: 'accessory', name: 'Glowing Firefly Jar',   icon: '✨', desc: 'Warm fireflies floating around you', costGold: 55, reqLevel: 1 },
+      { id: 'acc_sparkles',    slot: 'accessory', name: 'Fairy Dust Sparkles',   icon: '🌟', desc: 'Golden woodland shimmer', costGold: 80, reqLevel: 1 },
+      { id: 'acc_lantern',     slot: 'accessory', name: 'Enchanted Lantern',     icon: '🏮', desc: 'A cozy miniature glowing lantern', costGold: 110, reqLevel: 1 },
+      { id: 'acc_kitty',       slot: 'accessory', name: 'Tiny Kitty Familiar',   icon: '🐈', desc: 'A miniature cat peeking over your shoulder', costGold: 160, reqLevel: 1 },
+      { id: 'acc_sprout',      slot: 'accessory', name: 'Baby Sprout Buddy',     icon: '🌱', desc: 'Unlocked by reaching Level 2 (250 XP)', costGold: 0, reqLevel: 2 },
+
+      // BACKDROPS
+      { id: 'bg_default',      slot: 'backdrop',  name: 'Sunlit Meadow',         icon: '🌿', desc: 'Soft pastel glade with tiny leaves', costGold: 0, reqLevel: 1 },
+      { id: 'bg_firefly',      slot: 'backdrop',  name: 'Firefly Dusk',          icon: '🌙', desc: 'Deep twilight pine with glowing fireflies', costGold: 50, reqLevel: 1 },
+      { id: 'bg_blossom',      slot: 'backdrop',  name: 'Wildflower Blossom',    icon: '🌸', desc: 'Dreamy pink petals floating in breeze', costGold: 75, reqLevel: 1 },
+      { id: 'bg_autumn',       slot: 'backdrop',  name: 'Golden Autumn Woods',   icon: '🍂', desc: 'Warm amber sunlight & falling leaves', costGold: 110, reqLevel: 1 },
+      { id: 'bg_aurora',       slot: 'backdrop',  name: 'Starlight Aurora',      icon: '🌌', desc: 'Unlocked by reaching Level 5 (1,800 XP)', costGold: 0, reqLevel: 5 },
+      { id: 'bg_prism',        slot: 'backdrop',  name: 'Enchanted Prism Glade', icon: '🌈', desc: 'Unlocked by reaching Level 9 (8,500 XP)', costGold: 0, reqLevel: 9 }
+    ];
+
+    const CAT_SVGS = {
+      cat1: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-label="Cat 1">
+        <circle cx="32" cy="34" r="22" fill="#3B3F46"/>
+        <polygon points="14,24 18,7 29,18" fill="#3B3F46"/>
+        <polygon points="50,24 46,7 35,18" fill="#3B3F46"/>
+        <polygon points="17,22 19.5,12 26,18.5" fill="#E39CA8"/>
+        <polygon points="47,22 44.5,12 38,18.5" fill="#E39CA8"/>
+        <ellipse cx="32" cy="41" rx="11" ry="8" fill="#F5F3EE"/>
+        <circle cx="24" cy="32" r="3" fill="#9AE0A8"/>
+        <circle cx="40" cy="32" r="3" fill="#9AE0A8"/>
+        <circle cx="24" cy="32" r="1.4" fill="#18221D"/>
+        <circle cx="40" cy="32" r="1.4" fill="#18221D"/>
+        <polygon points="29.5,37 34.5,37 32,40" fill="#E38E9B"/>
+        <path d="M27 42 Q32 45 37 42" stroke="#5A5E66" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      </svg>`,
+      cat2: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-label="Cat 2">
+        <circle cx="32" cy="34" r="22" fill="#DF9A52"/>
+        <polygon points="14,24 18,7 29,18" fill="#DF9A52"/>
+        <polygon points="50,24 46,7 35,18" fill="#DF9A52"/>
+        <polygon points="17,22 19.5,12 26,18.5" fill="#F3C3B5"/>
+        <polygon points="47,22 44.5,12 38,18.5" fill="#F3C3B5"/>
+        <path d="M28 15 L32 22 L36 15" stroke="#B56E2C" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <ellipse cx="32" cy="42" rx="10" ry="7" fill="#FDF3E3"/>
+        <circle cx="24" cy="32" r="3" fill="#3B6E4C"/>
+        <circle cx="40" cy="32" r="3" fill="#3B6E4C"/>
+        <circle cx="24" cy="32" r="1.4" fill="#18221D"/>
+        <circle cx="40" cy="32" r="1.4" fill="#18221D"/>
+        <polygon points="29.5,37 34.5,37 32,40" fill="#D4747A"/>
+        <path d="M27 42 Q32 45 37 42" stroke="#8C5832" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      </svg>`
+    };
+
+    // Modular Layered SVG Portrait Builder — renders Peanut or Butter with ALL equipped wardrobe items!
+    function buildCharacterSvg(baseKey, equipped = {}) {
+      const bg = equipped.backdrop || 'bg_default';
+      const outfit = equipped.outfit || 'outfit_default';
+      const hat = equipped.hat || 'hat_none';
+      const glasses = equipped.glasses || 'glasses_classic';
+      const acc = equipped.accessory || 'acc_none';
+
+      // 1. Backdrop Layer
+      let bgLayer = '';
+      if (bg === 'bg_firefly') {
+        bgLayer = `
+          <rect width="100" height="100" fill="#1B3027"/>
+          <circle cx="16" cy="22" r="2.2" fill="#F7D560" opacity="0.9"/>
+          <circle cx="84" cy="18" r="1.8" fill="#F7D560" opacity="0.8"/>
+          <circle cx="14" cy="62" r="1.5" fill="#F7D560" opacity="0.7"/>
+          <circle cx="86" cy="54" r="2.3" fill="#F7D560" opacity="0.85"/>
+          <circle cx="52" cy="10" r="1.4" fill="#FFF2A8" opacity="0.8"/>`;
+      } else if (bg === 'bg_blossom') {
+        bgLayer = `
+          <rect width="100" height="100" fill="#FCEBF0"/>
+          <circle cx="18" cy="20" r="4" fill="#F29CB0" opacity="0.65"/>
+          <circle cx="84" cy="25" r="3.5" fill="#F29CB0" opacity="0.65"/>
+          <circle cx="15" cy="70" r="3" fill="#E87A96" opacity="0.55"/>
+          <circle cx="85" cy="65" r="4.5" fill="#F29CB0" opacity="0.55"/>`;
+      } else if (bg === 'bg_autumn') {
+        bgLayer = `
+          <rect width="100" height="100" fill="#FBF0D9"/>
+          <ellipse cx="16" cy="20" rx="6" ry="3.2" transform="rotate(-30 16 20)" fill="#D97236" opacity="0.65"/>
+          <ellipse cx="84" cy="24" rx="6" ry="3.2" transform="rotate(35 84 24)" fill="#E3A43B" opacity="0.7"/>
+          <ellipse cx="18" cy="68" rx="5" ry="2.8" transform="rotate(20 18 68)" fill="#C45335" opacity="0.55"/>`;
+      } else if (bg === 'bg_aurora') {
+        bgLayer = `
+          <rect width="100" height="100" fill="#172A3A"/>
+          <path d="M0 32 Q35 12 65 28 T100 18 L100 45 Q65 52 35 38 T0 48 Z" fill="#46B89A" opacity="0.32"/>
+          <circle cx="18" cy="15" r="1.5" fill="#FFF"/>
+          <circle cx="82" cy="14" r="1.6" fill="#FFF"/>
+          <circle cx="72" cy="28" r="1.2" fill="#F7D560"/>`;
+      } else if (bg === 'bg_prism') {
+        bgLayer = `
+          <rect width="100" height="100" fill="#EAF5EE"/>
+          <path d="M5 62 A46 46 0 0 1 95 62" fill="none" stroke="#E88B9C" stroke-width="5" opacity="0.5"/>
+          <path d="M11 62 A40 40 0 0 1 89 62" fill="none" stroke="#F0BE59" stroke-width="5" opacity="0.5"/>
+          <path d="M17 62 A34 34 0 0 1 83 62" fill="none" stroke="#62B58F" stroke-width="5" opacity="0.5"/>`;
+      } else {
+        const defaultFill = baseKey === 'peanut' ? '#F9E5EA' : '#FBF1DB';
+        bgLayer = `
+          <rect width="100" height="100" fill="${defaultFill}"/>
+          <ellipse cx="16" cy="20" rx="7" ry="3.5" transform="rotate(-35 16 20)" fill="#6FA57F" opacity="0.5"/>
+          <ellipse cx="86" cy="22" rx="6" ry="3" transform="rotate(30 86 22)" fill="#6FA57F" opacity="0.5"/>`;
+      }
+
+      // 2. Outfit Layer
+      let outfitLayer = '';
+      if (outfit === 'outfit_mushroom') {
+        outfitLayer = `
+          <path d="M21 100 C21 80 35 74 50 74 C65 74 79 80 79 100 Z" fill="#B83E46"/>
+          <circle cx="36" cy="87" r="3.5" fill="#FAF2E3"/>
+          <circle cx="64" cy="89" r="4" fill="#FAF2E3"/>
+          <circle cx="50" cy="95" r="3" fill="#FAF2E3"/>
+          <path d="M39 76 Q50 83 61 76" fill="none" stroke="#FAF2E3" stroke-width="3" stroke-linecap="round"/>`;
+      } else if (outfit === 'outfit_cathoodie') {
+        outfitLayer = `
+          <path d="M21 100 C21 80 35 74 50 74 C65 74 79 80 79 100 Z" fill="#465661"/>
+          <path d="M38 76 Q50 86 62 76" fill="none" stroke="#D8E0E5" stroke-width="2.5"/>
+          <circle cx="50" cy="92" r="3.2" fill="#E8B99B"/>
+          <circle cx="45.5" cy="87.5" r="1.4" fill="#E8B99B"/>
+          <circle cx="50" cy="86.2" r="1.4" fill="#E8B99B"/>
+          <circle cx="54.5" cy="87.5" r="1.4" fill="#E8B99B"/>`;
+      } else if (outfit === 'outfit_wizard') {
+        outfitLayer = `
+          <path d="M20 100 C20 79 34 73 50 73 C66 73 80 79 80 100 Z" fill="#1F4B3C"/>
+          <path d="M42 75 L50 98 L58 75" fill="none" stroke="#E8B84B" stroke-width="2.4"/>
+          <text x="33" y="93" font-size="9" fill="#F2CB63">✦</text>
+          <text x="61" y="93" font-size="9" fill="#F2CB63">✦</text>`;
+      } else if (outfit === 'outfit_ranger') {
+        outfitLayer = `
+          <path d="M19 100 C19 79 34 73 50 73 C66 73 81 79 81 100 Z" fill="#3B6341"/>
+          <path d="M31 76 L50 88 L69 76" fill="none" stroke="#8C5D32" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="50" cy="87" r="3.2" fill="#E2A83B"/>`;
+      } else if (outfit === 'outfit_royal') {
+        outfitLayer = `
+          <path d="M18 100 C18 79 34 73 50 73 C66 73 82 79 82 100 Z" fill="#8C2F4B"/>
+          <path d="M32 76 Q50 86 68 76" fill="none" stroke="#F7EFE4" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="50" cy="82" r="3" fill="#E8B84B"/>`;
+      } else if (outfit === 'outfit_archmage') {
+        outfitLayer = `
+          <path d="M18 100 C18 78 34 72 50 72 C66 72 82 78 82 100 Z" fill="#214E40"/>
+          <path d="M28 78 Q50 91 72 78" fill="none" stroke="#F0BD46" stroke-width="4.5" stroke-linecap="round"/>
+          <circle cx="50" cy="86" r="4" fill="#F7D560"/>
+          <circle cx="38" cy="83" r="2" fill="#FFF3B8"/>
+          <circle cx="62" cy="83" r="2" fill="#FFF3B8"/>`;
+      } else {
+        const tunicColor = baseKey === 'peanut' ? '#2F7A58' : '#356A7A';
+        outfitLayer = `
+          <path d="M22 100 C22 80 35 74 50 74 C65 74 78 80 78 100 Z" fill="${tunicColor}"/>
+          <path d="M40 76 Q50 84 60 76" fill="none" stroke="#E8C67C" stroke-width="2.5" stroke-linecap="round"/>`;
+      }
+
+      // 3. Glasses Colors
+      const gStroke =
+        glasses === 'glasses_gold' ? '#C78E20' :
+        glasses === 'glasses_rose' ? '#B84A6A' :
+        glasses === 'glasses_emerald' ? '#256E50' :
+        glasses === 'glasses_star' ? '#D49A22' :
+        (baseKey === 'peanut' ? '#382529' : '#333C42');
+      const gFill =
+        glasses === 'glasses_rose' ? 'rgba(242,162,184,0.28)' :
+        glasses === 'glasses_star' ? 'rgba(247,213,96,0.22)' :
+        'rgba(255,255,255,0.22)';
+      const gStarSpark = glasses === 'glasses_star'
+        ? `<circle cx="34" cy="43" r="1.6" fill="#FFF3B0"/><circle cx="66" cy="43" r="1.6" fill="#FFF3B0"/>`
+        : '';
+
+      // 4. Base Character (Peanut or Butter)
+      let baseLayer = '';
+      if (baseKey === 'peanut') {
+        baseLayer = `
+          <!-- Back voluminous black curly hair -->
+          <circle cx="50" cy="48" r="32" fill="#1C1719"/>
+          <circle cx="24" cy="40" r="14" fill="#1C1719"/>
+          <circle cx="76" cy="40" r="14" fill="#1C1719"/>
+          <circle cx="20" cy="58" r="14" fill="#1C1719"/>
+          <circle cx="80" cy="58" r="14" fill="#1C1719"/>
+          <circle cx="26" cy="74" r="13" fill="#1C1719"/>
+          <circle cx="74" cy="74" r="13" fill="#1C1719"/>
+          <circle cx="34" cy="24" r="13" fill="#1C1719"/>
+          <circle cx="66" cy="24" r="13" fill="#1C1719"/>
+          <circle cx="50" cy="19" r="14" fill="#1C1719"/>
+          <path d="M23 36 C25 32 30 33 29 37" stroke="#3A3134" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <path d="M72 34 C76 32 79 36 76 39" stroke="#3A3134" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <path d="M18 56 C19 52 24 53 23 57" stroke="#3A3134" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <path d="M77 56 C81 54 83 58 80 61" stroke="#3A3134" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          ${outfitLayer}
+          <rect x="44" y="65" width="12" height="14" rx="5" fill="#B87A50"/>
+          <ellipse cx="50" cy="50" rx="21" ry="23" fill="#C98B5E"/>
+          <circle cx="35" cy="31" r="7.5" fill="#1C1719"/>
+          <circle cx="47" cy="27" r="7" fill="#1C1719"/>
+          <circle cx="60" cy="28" r="7.5" fill="#1C1719"/>
+          <circle cx="68" cy="35" r="6" fill="#1C1719"/>
+          <ellipse cx="36" cy="56" rx="4.2" ry="2.4" fill="#D9737B" opacity="0.45"/>
+          <ellipse cx="64" cy="56" rx="4.2" ry="2.4" fill="#D9737B" opacity="0.45"/>
+          <path d="M36 42 Q41 39.5 45 41.5" stroke="#22191A" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M55 41.5 Q59 39.5 64 42" stroke="#22191A" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <circle cx="41" cy="49" r="2.7" fill="#22191A"/>
+          <circle cx="59" cy="49" r="2.7" fill="#22191A"/>
+          <circle cx="41.8" cy="48" r="0.9" fill="#FFF"/>
+          <circle cx="59.8" cy="48" r="0.9" fill="#FFF"/>
+          <circle cx="41" cy="49.5" r="7.5" fill="${gFill}" stroke="${gStroke}" stroke-width="2.3"/>
+          <circle cx="59" cy="49.5" r="7.5" fill="${gFill}" stroke="${gStroke}" stroke-width="2.3"/>
+          <path d="M48.5 49.5 Q50 48 51.5 49.5" stroke="${gStroke}" stroke-width="2.2" fill="none"/>
+          <line x1="29" y1="48" x2="33.5" y2="49" stroke="${gStroke}" stroke-width="2"/>
+          <line x1="66.5" y1="49" x2="71" y2="48" stroke="${gStroke}" stroke-width="2"/>
+          ${gStarSpark}
+          <path d="M44 60 Q50 65.5 56 60" stroke="#6E352C" stroke-width="2.3" fill="none" stroke-linecap="round"/>`;
+      } else {
+        baseLayer = `
+          ${outfitLayer}
+          <rect x="43" y="65" width="14" height="14" rx="5" fill="#E6BDA0"/>
+          <circle cx="29" cy="51" r="4.5" fill="#F2CEB4"/>
+          <circle cx="71" cy="51" r="4.5" fill="#F2CEB4"/>
+          <ellipse cx="50" cy="49" rx="21.5" ry="23.5" fill="#F6D6BE"/>
+          <path d="M27 47 C25 27 36 17 51 17 C67 17 75 27 73 47 C70 37 64 31 54 31 C45 31 35 32 27 47 Z" fill="#DEB354"/>
+          <path d="M32 27 C40 19 56 18 66 25" stroke="#F1CE79" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M42 29 C50 24 61 25 69 32" stroke="#C5963B" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M29 53 C29 69 38 76 50 76 C62 76 71 69 71 53 C68 58 62 60 56 59 C52 58 48 58 44 59 C38 60 32 58 29 53 Z" fill="#D5A648"/>
+          <path d="M41 59 Q50 55 59 59" stroke="#C49336" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+          <path d="M36 41.5 Q41 39.5 45.5 41" stroke="#B68732" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <path d="M54.5 41 Q59 39.5 64 41.5" stroke="#B68732" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <circle cx="41" cy="48.5" r="2.6" fill="#2A4454"/>
+          <circle cx="59" cy="48.5" r="2.6" fill="#2A4454"/>
+          <circle cx="41.8" cy="47.6" r="0.9" fill="#FFF"/>
+          <circle cx="59.8" cy="47.6" r="0.9" fill="#FFF"/>
+          <rect x="33.5" y="42.5" width="14.5" height="11.5" rx="4" fill="${gFill}" stroke="${gStroke}" stroke-width="2.3"/>
+          <rect x="52" y="42.5" width="14.5" height="11.5" rx="4" fill="${gFill}" stroke="${gStroke}" stroke-width="2.3"/>
+          <line x1="48" y1="47.5" x2="52" y2="47.5" stroke="${gStroke}" stroke-width="2.2"/>
+          <line x1="29" y1="47" x2="33.5" y2="47.5" stroke="${gStroke}" stroke-width="2"/>
+          <line x1="66.5" y1="47.5" x2="71" y2="47" stroke="${gStroke}" stroke-width="2"/>
+          ${gStarSpark}
+          <path d="M44.5 62.5 Q50 66.5 55.5 62.5" stroke="#7A4C2A" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+      }
+
+      // 5. Hat / Headpiece Layer
+      let hatLayer = '';
+      if (hat === 'hat_flowers') {
+        hatLayer = `
+          <path d="M29 29 Q50 20 71 29" fill="none" stroke="#4F915F" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="35" cy="26" r="4" fill="#F28599"/><circle cx="35" cy="26" r="1.6" fill="#FCE279"/>
+          <circle cx="50" cy="22" r="4.5" fill="#FFF8E7"/><circle cx="50" cy="22" r="1.8" fill="#E8A938"/>
+          <circle cx="65" cy="26" r="4" fill="#F28599"/><circle cx="65" cy="26" r="1.6" fill="#FCE279"/>`;
+      } else if (hat === 'hat_acorn') {
+        hatLayer = `
+          <path d="M26 27 C28 11 72 11 74 27 Z" fill="#8C5A34"/>
+          <path d="M24 27 Q50 21 76 27" fill="none" stroke="#6B4223" stroke-width="4" stroke-linecap="round"/>
+          <path d="M50 13 L53 7" stroke="#5A361C" stroke-width="3" stroke-linecap="round"/>`;
+      } else if (hat === 'hat_catears') {
+        hatLayer = `
+          <polygon points="30,27 33,10 44,22" fill="#3B3F46"/>
+          <polygon points="70,27 67,10 56,22" fill="#3B3F46"/>
+          <polygon points="33,24 35,14 41,21" fill="#E89AA8"/>
+          <polygon points="67,24 65,14 59,21" fill="#E89AA8"/>`;
+      } else if (hat === 'hat_mushroom') {
+        hatLayer = `
+          <path d="M20 29 C22 6 78 6 80 29 Z" fill="#C94141"/>
+          <circle cx="36" cy="19" r="4.2" fill="#FFF6E8"/>
+          <circle cx="53" cy="14" r="3.6" fill="#FFF6E8"/>
+          <circle cx="66" cy="21" r="3.8" fill="#FFF6E8"/>`;
+      } else if (hat === 'hat_witch') {
+        hatLayer = `
+          <ellipse cx="50" cy="26" rx="31" ry="6" fill="#234B3A"/>
+          <polygon points="30,25 50,2 70,25" fill="#234B3A"/>
+          <path d="M35 23 Q50 26 65 23" stroke="#E8B84B" stroke-width="3" fill="none"/>`;
+      } else if (hat === 'hat_leafcrown') {
+        hatLayer = `
+          <path d="M29 27 Q50 18 71 27" fill="none" stroke="#E2A83B" stroke-width="3"/>
+          <polygon points="34,25 38,15 43,23" fill="#F2C85B"/>
+          <polygon points="45,22 50,11 55,22" fill="#F7D56B"/>
+          <polygon points="57,23 62,15 66,25" fill="#F2C85B"/>`;
+      } else if (hat === 'hat_tiara') {
+        hatLayer = `
+          <path d="M32 25 L39 15 L45 22 L50 10 L55 22 L61 15 L68 25 Z" fill="#F2C34B" stroke="#C28619" stroke-width="1.4"/>
+          <circle cx="50" cy="17" r="2.3" fill="#FFF"/>`;
+      }
+
+      // 6. Accessory / Companion Layer
+      let accLayer = '';
+      if (acc === 'acc_butterfly') {
+        accLayer = `
+          <g transform="translate(76, 20) rotate(12)">
+            <ellipse cx="4" cy="4" rx="4.5" ry="3.2" fill="#5CB5D9"/>
+            <ellipse cx="11" cy="4" rx="4.5" ry="3.2" fill="#5CB5D9"/>
+            <ellipse cx="5" cy="9" rx="3" ry="2.5" fill="#3D8FB3"/>
+            <ellipse cx="10" cy="9" rx="3" ry="2.5" fill="#3D8FB3"/>
+            <line x1="7.5" y1="2" x2="7.5" y2="11" stroke="#1E303A" stroke-width="1.4"/>
+          </g>`;
+      } else if (acc === 'acc_firefly') {
+        accLayer = `
+          <circle cx="83" cy="26" r="5" fill="#F7D560" opacity="0.35"/>
+          <circle cx="83" cy="26" r="2.3" fill="#FFF4B5"/>
+          <circle cx="17" cy="36" r="4" fill="#F7D560" opacity="0.3"/>
+          <circle cx="17" cy="36" r="1.8" fill="#FFF4B5"/>`;
+      } else if (acc === 'acc_sparkles') {
+        accLayer = `
+          <text x="76" y="25" font-size="13" fill="#E8B030">✦</text>
+          <text x="12" y="34" font-size="11" fill="#E8B030">✦</text>
+          <text x="80" y="74" font-size="10" fill="#E8B030">✧</text>`;
+      } else if (acc === 'acc_lantern') {
+        accLayer = `
+          <g transform="translate(76, 66)">
+            <rect x="2" y="4" width="12" height="16" rx="4" fill="#F7C95B" stroke="#6B4A23" stroke-width="1.8"/>
+            <line x1="8" y1="0" x2="8" y2="4" stroke="#6B4A23" stroke-width="1.8"/>
+            <circle cx="8" cy="12" r="3" fill="#FFF8D6"/>
+          </g>`;
+      } else if (acc === 'acc_kitty') {
+        accLayer = `
+          <g transform="translate(69, 66)">
+            <circle cx="12" cy="14" r="10" fill="#DF9A52"/>
+            <polygon points="4,10 6,2 11,8" fill="#DF9A52"/>
+            <polygon points="20,10 18,2 13,8" fill="#DF9A52"/>
+            <circle cx="9" cy="13" r="1.4" fill="#1E2B22"/>
+            <circle cx="15" cy="13" r="1.4" fill="#1E2B22"/>
+            <polygon points="10.8,15.5 13.2,15.5 12,17" fill="#D4747A"/>
+          </g>`;
+      } else if (acc === 'acc_sprout') {
+        accLayer = `
+          <g transform="translate(74, 70)">
+            <circle cx="10" cy="14" r="8" fill="#77B57E"/>
+            <path d="M10 6 C10 1 16 1 16 5 C13 6 10 6 10 6 Z" fill="#468F55"/>
+            <circle cx="7.5" cy="13.5" r="1.2" fill="#182B21"/>
+            <circle cx="12.5" cy="13.5" r="1.2" fill="#182B21"/>
+            <path d="M8.5 16.5 Q10 18 11.5 16.5" stroke="#182B21" stroke-width="1.2" fill="none"/>
+          </g>`;
+      }
+
+      return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">${bgLayer}${baseLayer}${hatLayer}${accLayer}</svg>`;
+    }
+
+    function renderPlayerAvatar(player) {
+      if (!player) return '';
+      if (player.avatar === 'svg:peanut') return buildCharacterSvg('peanut', player.wardrobe?.equipped);
+      if (player.avatar === 'svg:butter') return buildCharacterSvg('butter', player.wardrobe?.equipped);
+      return escapeHtml(player.avatar);
+    }
+
+    function renderMiniPlayerAvatar(player) {
+      if (!player) return '';
+      if (player.avatar === 'svg:peanut' || player.avatar === 'svg:butter') {
+        return `<span class="mini-avatar">${renderPlayerAvatar(player)}</span>`;
+      }
+      return `<span>${escapeHtml(player.avatar)}</span>`;
+    }
+
+    const AVATARS = ['svg:peanut', 'svg:butter', '🌿', '🍄', '🦊', '🦉', '🦌', '🐱', '🧙‍♀️', '🧙‍♂️', '✨', '👑'];
+
+    const OPTIONAL_CHORE_POOL = [
+      { id: 'opt_sweep_litter', name: 'Sweep / spot-vacuum around litter boxes', xp: 10, freq: 'daily', note: 'Optional pool' },
+      { id: 'opt_entryway', name: 'Clear entryway drop zone', xp: 10, freq: 'daily', note: 'Optional pool' },
+      { id: 'opt_make_bed', name: 'Make the bed', xp: 10, freq: 'daily', note: 'Optional pool' },
+      { id: 'opt_microwave', name: 'Wipe microwave & small appliances', xp: 25, freq: 'weekly', note: 'Optional pool' },
+      { id: 'opt_dust', name: 'Dust surfaces', xp: 30, freq: 'weekly', note: 'Optional pool' },
+      { id: 'opt_vac_furniture', name: 'Vacuum furniture & pet areas / cat trees', xp: 40, freq: 'weekly', note: 'Optional pool' },
+      { id: 'opt_plants', name: 'Check & water houseplants', xp: 20, freq: 'weekly', note: 'Optional pool' }
+    ];
+
+    const BADGE_DEFS = [
+      { id: 'scoop_trooper', cat: 'Chore Mastery', icon: '🪣', name: 'Scoop Trooper', desc: 'Clean the litter boxes 15 times', gold: 75, target: 15 },
+      { id: 'folded_forgiven', cat: 'Chore Mastery', icon: '👕', name: 'Folded & Forgiven', desc: 'Put laundry away within 24h of washing it 5 times', gold: 100, target: 5 },
+      { id: 'zero_sink', cat: 'Chore Mastery', icon: '✨', name: 'Zero-Sink Hero', desc: 'Empty the kitchen sink 7 days in a row', gold: 75, target: 7 },
+      { id: 'jack_of_all', cat: 'Chore Mastery', icon: '🃏', name: 'Jack of All Chores', desc: 'Complete every daily, weekly, and monthly chore at least once', gold: 150, target: 1 },
+      { id: 'bounty_hunter', cat: 'Boss & Streaks', icon: '🍄', name: 'Bounty Hunter', desc: 'Claim 3 Monthly Boss Battles in a single month', gold: 150, target: 3 },
+      { id: 'early_bird', cat: 'Boss & Streaks', icon: '🐦', name: 'Early Bird', desc: 'Clear all Weekly Quests before Saturday at 6:00 PM', gold: 100, target: 1 },
+      { id: 'iron_streak', cat: 'Boss & Streaks', icon: '🔥', name: 'Iron Streak', desc: 'Hit a 14-day daily streak for the first time', gold: 150, target: 14 },
+      { id: 'the_bandit', cat: 'Co-op & Rivalry', icon: '🦝', name: 'The Bandit', desc: 'Use the Steal-a-Chore mechanic 5 times', gold: 75, target: 5 },
+      { id: 'dynamic_duo', cat: 'Co-op & Rivalry', icon: '🌿', name: 'Dynamic Duo', desc: 'Both players maintain a 7-day streak at the same time', gold: 125, target: 7, shared: true },
+      { id: 'generous_partner', cat: 'Co-op & Rivalry', icon: '🎁', name: 'Generous Partner', desc: 'Gift a Prize Shop reward or cover a chore voluntarily', gold: 100, target: 1 }
+    ];
+
+    function defaultWardrobe() {
+      return {
+        owned: ['outfit_default', 'hat_none', 'glasses_classic', 'acc_none', 'bg_default'],
+        equipped: {
+          outfit: 'outfit_default',
+          hat: 'hat_none',
+          glasses: 'glasses_classic',
+          accessory: 'acc_none',
+          backdrop: 'bg_default'
+        }
+      };
+    }
+
+    function getTodayKey(d = new Date()) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getMonthKey(d = new Date()) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function getWeekKey(d = new Date()) {
+      const date = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      const day = date.getDay();
+      date.setDate(date.getDate() + (day === 0 ? -6 : 1 - day));
+      return getTodayKey(date);
+    }
+
+    function createDefaultState() {
+      const today = getTodayKey();
+      const week = getWeekKey();
+      const month = getMonthKey();
+
+      return {
+        theme: 'light',
+        settings: {
+          stealCutoffHour: 21,
+          stealCutoffMinute: 0,
+          fiveDayMilestoneBonus: true,
+          biWeeklyActive: true
+        },
+        cats: [
+          { id: 'cat1', name: 'Cat 1', svgKey: 'cat1', petsToday: 0, totalPets: 0 },
+          { id: 'cat2', name: 'Cat 2', svgKey: 'cat2', petsToday: 0, totalPets: 0 }
+        ],
+        rotation: {
+          p1Loadout: 'A',
+          lastDailyReset: today,
+          lastWeeklyReset: week,
+          lastMonthlyReset: month,
+          coopSyncAwardedDate: null
+        },
+        guildBank: 0,
+        players: {
+          p1: {
+            id: 'p1',
+            name: 'Peanut',
+            avatar: 'svg:peanut',
+            lifetimeXp: 0,
+            cycleXp: 0,
+            level: 1,
+            prestige: 0,
+            gold: 0,
+            streak: 0,
+            bestStreak: 0,
+            streakIncrementedDate: null,
+            fiveDayBonusAwardedCycle: false,
+            shields: 1,
+            shieldActiveDate: null,
+            petsToday: 0,
+            wardrobe: defaultWardrobe(),
+            badges: {},
+            stats: {
+              litterCount: 0, foldedFastCount: 0, lastLaundryWashTs: null,
+              sinkStreak: 0, lastSinkDate: null, completedChoreIds: {},
+              bossesThisMonth: 0, bossesMonthKey: month, stealCount: 0, generousCount: 0
+            }
+          },
+          p2: {
+            id: 'p2',
+            name: 'Butter',
+            avatar: 'svg:butter',
+            lifetimeXp: 0,
+            cycleXp: 0,
+            level: 1,
+            prestige: 0,
+            gold: 0,
+            streak: 0,
+            bestStreak: 0,
+            streakIncrementedDate: null,
+            fiveDayBonusAwardedCycle: false,
+            shields: 1,
+            shieldActiveDate: null,
+            petsToday: 0,
+            wardrobe: defaultWardrobe(),
+            badges: {},
+            stats: {
+              litterCount: 0, foldedFastCount: 0, lastLaundryWashTs: null,
+              sinkStreak: 0, lastSinkDate: null, completedChoreIds: {},
+              bossesThisMonth: 0, bossesMonthKey: month, stealCount: 0, generousCount: 0
+            }
+          }
+        },
+        loadouts: {
+          A: {
+            name: 'Kitchen & Floors',
+            chores: [
+              { id: 'a_sink', name: 'Empty kitchen sink / load dishes', freq: 'daily', xp: 15, note: 'Core kitchen reset', done: false, doneBy: null },
+              { id: 'a_trash', name: 'Take the trash out', freq: 'daily', xp: 15, note: '', done: false, doneBy: null },
+              { id: 'a_counters', name: 'Wipe kitchen counters & stovetop', freq: 'daily', xp: 10, note: '', done: false, doneBy: null },
+              { id: 'a_vacuum', name: 'Vacuum apartment', freq: 'weekly', xp: 50, note: '', done: false, doneBy: null },
+              { id: 'a_dishwasher', name: 'Run & unload dishwasher', freq: 'weekly', xp: 30, note: 'Claimable up to 3× per week', repeatableMax: 3, repeatCount: 0, done: false, doneBy: null },
+              { id: 'a_mop', name: 'Mop hard floors', freq: 'weekly', xp: 40, note: 'Kitchen, bathroom, entryway', done: false, doneBy: null },
+              { id: 'a_fridge', name: 'Fridge purge & take out recycling', freq: 'weekly', xp: 40, note: 'Toss expired food, break down boxes', done: false, doneBy: null }
+            ]
+          },
+          B: {
+            name: 'Cats, Bath & Fabrics',
+            chores: [
+              { id: 'b_litter', name: 'Clean litter boxes', freq: 'daily', xp: 20, note: '', done: false, doneBy: null },
+              { id: 'b_play_cats', name: 'Play with the cats (10 min)', freq: 'daily', xp: 10, note: 'Wand toys, laser, or zoomies time 🐾', done: false, doneBy: null },
+              { id: 'b_table', name: 'Clean up table', freq: 'daily', xp: 10, note: '', done: false, doneBy: null },
+              { id: 'b_pet_bowls', name: 'Wash pet bowls / 10-min living room tidy', freq: 'daily', xp: 10, note: '', done: false, doneBy: null },
+              { id: 'b_laundry_wash', name: 'Do laundry (wash + dry)', freq: 'weekly', xp: 40, note: '', done: false, doneBy: null },
+              { id: 'b_laundry_put', name: 'Put laundry away', freq: 'weekly', xp: 50, note: 'Priced higher to incentivize finishing', done: false, doneBy: null },
+              { id: 'b_bathroom', name: 'Clean toilets, sinks & mirrors', freq: 'weekly', xp: 50, note: '', done: false, doneBy: null },
+              { id: 'b_towels', name: 'Wash towels & linens', freq: 'weekly', xp: 25, note: 'Bath towels, hand towels, dishcloths, bath mats', done: false, doneBy: null },
+              { id: 'b_sheets', name: 'Change bed sheets', freq: 'biweekly', xp: 45, note: 'Appears every 2 weeks', done: false, doneBy: null }
+            ]
+          }
+        },
+        bossBattles: [
+          { id: 'boss_litter', name: 'Deep clean litter boxes (full dump & scrub)', xp: 150, status: 'Core', lastDone: null, lastDoneBy: null, doneThisMonth: false },
+          { id: 'boss_showers', name: 'Clean showers / tubs', xp: 120, status: 'Core', lastDone: null, lastDoneBy: null, doneThisMonth: false },
+          { id: 'boss_dishwasher', name: 'Clean dishwasher', xp: 100, status: 'Core', lastDone: null, lastDoneBy: null, doneThisMonth: false },
+          { id: 'boss_washer', name: 'Clean washing machine (tub clean + gasket)', xp: 100, status: 'Optional', lastDone: null, lastDoneBy: null, doneThisMonth: false },
+          { id: 'boss_oven', name: 'Clean oven & range hood', xp: 100, status: 'Optional', lastDone: null, lastDoneBy: null, doneThisMonth: false },
+          { id: 'boss_trash_cans', name: 'Deep clean trash cans', xp: 80, status: 'Optional', lastDone: null, lastDoneBy: null, doneThisMonth: false },
+          { id: 'boss_pet_gear', name: 'Wash pet gear (cat beds, blankets, fountain)', xp: 80, status: 'Optional', lastDone: null, lastDoneBy: null, doneThisMonth: false },
+          { id: 'boss_high_touch', name: 'Wipe high-touch spots & trim', xp: 80, status: 'Optional', lastDone: null, lastDoneBy: null, doneThisMonth: false },
+          { id: 'boss_dust_spots', name: 'Dust forgotten spots (fans, vents, blinds, tracks)', xp: 80, status: 'Optional', lastDone: null, lastDoneBy: null, doneThisMonth: false },
+          { id: 'boss_fridge_deep', name: 'Deep clean fridge & freezer drawers', xp: 100, status: 'Optional', lastDone: null, lastDoneBy: null, doneThisMonth: false },
+          { id: 'boss_hvac', name: 'Check / swap HVAC air filter (every 1–3 mos)', xp: 60, status: 'Optional', lastDone: null, lastDoneBy: null, doneThisMonth: false }
+        ],
+        sideQuests: [
+          { id: 'sq_grocery', name: 'Grocery run & full put-away', xp: 50, note: 'Repeatable' },
+          { id: 'sq_meal_prep', name: 'Meal prep session', xp: 50, note: 'Repeatable' },
+          { id: 'sq_clutter', name: 'Tackle one clutter hot spot', xp: 40, note: 'Junk drawer, pantry shelf, under-sink cabinet' },
+          { id: 'sq_errand', name: 'Errand run', xp: 40, note: 'Returns, pharmacy pickup, car wash/vacuum' }
+        ],
+        prizes: [
+          { id: 'pr_shield', tier: 'Utility', name: 'Extra Streak Shield', cost: 100, desc: 'Freezes daily streak for 1 day', isShield: true },
+          { id: 'pr_movie', tier: 'Tier 1', name: 'Movie / Show Executive Order', cost: 150, desc: "Pick tonight's watch with zero vetoes" },
+          { id: 'pr_daily_swap', tier: 'Tier 1', name: 'Daily Chore Swap', cost: 200, desc: 'Hand off one daily chore to your partner' },
+          { id: 'pr_barista', tier: 'Tier 1', name: 'Barista / Snack Service', cost: 200, desc: 'Partner makes a specialty drink, snack, or breakfast in bed' },
+          { id: 'pr_massage', tier: 'Tier 1', name: '15-Minute Massage', cost: 250, desc: 'Back, shoulders, or feet—no rushing' },
+          { id: 'pr_takeout', tier: 'Tier 2', name: 'Takeout Dictator', cost: 400, desc: 'Pick the dinner delivery / takeout spot' },
+          { id: 'pr_sleepin', tier: 'Tier 2', name: 'Sleep-In Pass', cost: 450, desc: 'Sleep in on a weekend morning while partner handles pets & morning tasks' },
+          { id: 'pr_weekly_veto', tier: 'Tier 2', name: 'Weekly Chore Veto', cost: 500, desc: 'Skip one weekly chore and pass it to your partner' },
+          { id: 'pr_treat20', tier: 'Tier 2', name: 'Guilt-Free Treat Fund ($20)', cost: 600, desc: '$20 from household budget for a personal splurge' },
+          { id: 'pr_day_off', tier: 'Tier 3', name: 'Full Day Off Pass', cost: 1000, desc: 'Zero chores for 24 hours; partner covers entire Loadout' },
+          { id: 'pr_chef', tier: 'Tier 3', name: "Chef's Choice Dinner", cost: 1200, desc: 'Partner plans, shops, cooks, and cleans up your favorite meal' },
+          { id: 'pr_splurge50', tier: 'Tier 3', name: 'Personal Splurge Upgrade ($40–$50)', cost: 1500, desc: '$40–$50 toward a bigger wishlist item' },
+          { id: 'pr_coop_movie', tier: 'Co-op', name: 'Movie Theater Night / Fun Outing', cost: 1500, desc: 'Movie theater night with full snacks, or a fun local outing', isCoop: true },
+          { id: 'pr_coop_date', tier: 'Co-op', name: 'Date Night Dinner / Day Trip', cost: 3000, desc: 'Nice date night dinner out or a weekend day trip', isCoop: true }
+        ],
+        inventory: [],
+        activityLog: []
+      };
+    }
+
+    let state = loadState();
+    let currentTab = 'quests';
+    let shopFilter = 'All';
+    let trophyPlayer = 'p1';
+    let wardrobePlayer = 'p1';
+    let wardrobeSlot = 'outfit';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        const def = createDefaultState();
+        const merged = Object.assign(def, parsed);
+        // Ensure backward compatibility for wardrobe field
+        ['p1', 'p2'].forEach(pid => {
+          if (!merged.players[pid].wardrobe) {
+            merged.players[pid].wardrobe = defaultWardrobe();
+          }
+        });
+        return merged;
+      } catch (e) {
+        return createDefaultState();
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function getLevelInfo(cycleXp) {
+      let current = LEVELS[0];
+      let next = LEVELS[1];
+      for (let i = 0; i < LEVELS.length; i++) {
+        if (cycleXp >= LEVELS[i].xp) {
+          current = LEVELS[i];
+          next = LEVELS[i + 1] || null;
+        }
+      }
+      const progressPct = next
+        ? Math.min(100, Math.round(((cycleXp - current.xp) / (next.xp - current.xp)) * 100))
+        : 100;
+      return { current, next, progressPct };
+    }
+
+    function getStreakInfo(streak) {
+      if (streak >= 14) return { mult: 1.5, label: 'Unstoppable' };
+      if (streak >= 7) return { mult: 1.25, label: 'On Fire' };
+      if (streak >= 3) return { mult: 1.15, label: 'Warming Up' };
+      return { mult: 1.0, label: 'Base Rate' };
+    }
+
+    function getPlayerLoadoutKey(playerId) {
+      if (playerId === 'p1') return state.rotation.p1Loadout;
+      return state.rotation.p1Loadout === 'A' ? 'B' : 'A';
+    }
+
+    function isStealWindowOpen(now = new Date()) {
+      const minsNow = now.getHours() * 60 + now.getMinutes();
+      const cutoffMins = state.settings.stealCutoffHour * 60 + (state.settings.stealCutoffMinute || 0);
+      return minsNow >= cutoffMins;
+    }
+
+    function formatCutoffTime() {
+      const h = state.settings.stealCutoffHour;
+      const m = String(state.settings.stealCutoffMinute || 0).padStart(2, '0');
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      const h12 = h % 12 === 0 ? 12 : h % 12;
+      return `${h12}:${m} ${ampm}`;
+    }
+
+    function getVisibleChores(loadoutKey) {
+      const all = state.loadouts[loadoutKey].chores;
+      return {
+        daily: all.filter(c => c.freq === 'daily'),
+        weekly: all.filter(c => c.freq === 'weekly' || (c.freq === 'biweekly' && state.settings.biWeeklyActive))
+      };
+    }
+
+    function checkScheduledResets() {
+      const now = new Date();
+      const today = getTodayKey(now);
+      const week = getWeekKey(now);
+      const month = getMonthKey(now);
+      let changed = false;
+
+      if (state.rotation.lastDailyReset !== today) {
+        const yesterdayKey = state.rotation.lastDailyReset;
+        ['p1', 'p2'].forEach(pid => {
+          const p = state.players[pid];
+          const shieldedYesterday = p.shieldActiveDate === yesterdayKey;
+          const completedYesterday = p.streakIncrementedDate === yesterdayKey;
+          if (!completedYesterday && !shieldedYesterday) {
+            p.streak = 0;
+            p.fiveDayBonusAwardedCycle = false;
+          }
+          if (p.shieldActiveDate && p.shieldActiveDate !== today) p.shieldActiveDate = null;
+          p.petsToday = 0;
+        });
+        if (state.cats) state.cats.forEach(c => { c.petsToday = 0; });
+        ['A', 'B'].forEach(lk => {
+          state.loadouts[lk].chores.forEach(c => {
+            if (c.freq === 'daily') { c.done = false; c.doneBy = null; }
+          });
+        });
+        state.rotation.lastDailyReset = today;
+        changed = true;
+      }
+
+      if (state.rotation.lastWeeklyReset !== week) {
+        state.rotation.p1Loadout = state.rotation.p1Loadout === 'A' ? 'B' : 'A';
+        state.settings.biWeeklyActive = !state.settings.biWeeklyActive;
+        ['A', 'B'].forEach(lk => {
+          state.loadouts[lk].chores.forEach(c => {
+            if (c.freq === 'weekly' || c.freq === 'biweekly') {
+              c.done = false; c.doneBy = null;
+              if (c.repeatableMax) c.repeatCount = 0;
+            }
+          });
+        });
+        state.rotation.lastWeeklyReset = week;
+        pushLog(`🔄 Weekly reset! Loadouts automatically swapped.`, null, null);
+        changed = true;
+      }
+
+      if (state.rotation.lastMonthlyReset !== month) {
+        state.bossBattles.forEach(b => { b.doneThisMonth = false; });
+        ['p1', 'p2'].forEach(pid => {
+          state.players[pid].shields += 1;
+          state.players[pid].stats.bossesThisMonth = 0;
+          state.players[pid].stats.bossesMonthKey = month;
+        });
+        state.rotation.lastMonthlyReset = month;
+        pushLog(`📅 New month! Boss Battles reset & +1 free Streak Shield granted to each player.`, null, null);
+        changed = true;
+      }
+
+      if (changed) saveState();
+    }
+
+    function awardXpAndGold(playerId, xpAmount, goldAmount, copyToGuild = true) {
+      const p = state.players[playerId];
+      const prevLevel = getLevelInfo(p.cycleXp).current.level;
+
+      p.lifetimeXp += xpAmount;
+      p.cycleXp += xpAmount;
+      p.gold += goldAmount;
+      if (copyToGuild) state.guildBank += xpAmount;
+
+      const newInfo = getLevelInfo(p.cycleXp);
+      p.level = newInfo.current.level;
+
+      if (newInfo.current.level > prevLevel) {
+        const levelsGained = newInfo.current.level - prevLevel;
+        const levelGold = levelsGained * 100;
+        p.gold += levelGold;
+        showToast(`🎉 ${p.name} reached Lv.${newInfo.current.level} (${newInfo.current.landmark})! +${levelGold}g`, 'gold');
+        pushLog(`🎉 ${p.name} reached Lv.${newInfo.current.level} — ${newInfo.current.title} (+${levelGold}g)!`, playerId, null);
+      }
+    }
+
+    function unlockBadge(playerId, badgeId) {
+      const p = state.players[playerId];
+      if (p.badges[badgeId]) return;
+      const def = BADGE_DEFS.find(b => b.id === badgeId);
+      if (!def) return;
+      p.badges[badgeId] = Date.now();
+      p.gold += def.gold;
+      showToast(`🏅 ${p.name} unlocked "${def.name}"! (+${def.gold}g)`, 'gold');
+      pushLog(`🏅 ${p.name} unlocked badge "${def.name}" (+${def.gold}g)`, playerId, null);
+    }
+
+    function evaluateBadges(playerId) {
+      const p = state.players[playerId];
+      const otherId = playerId === 'p1' ? 'p2' : 'p1';
+      const other = state.players[otherId];
+
+      if (p.stats.litterCount >= 15) unlockBadge(playerId, 'scoop_trooper');
+      if (p.stats.foldedFastCount >= 5) unlockBadge(playerId, 'folded_forgiven');
+      if (p.stats.sinkStreak >= 7) unlockBadge(playerId, 'zero_sink');
+      if (p.stats.bossesThisMonth >= 3) unlockBadge(playerId, 'bounty_hunter');
+      if (p.streak >= 14) unlockBadge(playerId, 'iron_streak');
+      if (p.stats.stealCount >= 5) unlockBadge(playerId, 'the_bandit');
+      if (p.stats.generousCount >= 1) unlockBadge(playerId, 'generous_partner');
+
+      if (p.streak >= 7 && other.streak >= 7) {
+        unlockBadge('p1', 'dynamic_duo');
+        unlockBadge('p2', 'dynamic_duo');
+      }
+
+      const allIds = [
+        ...state.loadouts.A.chores.map(c => c.id),
+        ...state.loadouts.B.chores.map(c => c.id),
+        ...state.bossBattles.map(b => b.id)
+      ];
+      if (allIds.length > 0 && allIds.every(id => p.stats.completedChoreIds[id])) {
+        unlockBadge(playerId, 'jack_of_all');
+      }
+
+      const lk = getPlayerLoadoutKey(playerId);
+      const { weekly } = getVisibleChores(lk);
+      const allWeeklyDone = weekly.length > 0 && weekly.every(c => c.repeatableMax ? c.repeatCount >= 1 : c.done);
+      const now = new Date();
+      const day = now.getDay();
+      if (allWeeklyDone && ((day >= 1 && day <= 5) || (day === 6 && now.getHours() < 18))) {
+        unlockBadge(playerId, 'early_bird');
+      }
+    }
+
+    function checkDailyCompletionAndSync(ownerPlayerId) {
+      const today = getTodayKey();
+      const lk = getPlayerLoadoutKey(ownerPlayerId);
+      const { daily } = getVisibleChores(lk);
+      const allDone = daily.length > 0 && daily.every(c => c.done);
+      const p = state.players[ownerPlayerId];
+
+      if (allDone && p.streakIncrementedDate !== today) {
+        p.streak += 1;
+        if (p.streak > p.bestStreak) p.bestStreak = p.streak;
+        p.streakIncrementedDate = today;
+        const sInfo = getStreakInfo(p.streak);
+        showToast(`🔥 ${p.name} finished all dailies! Streak: ${p.streak}d (${sInfo.mult}×)`, 'success');
+
+        if (state.settings.fiveDayMilestoneBonus && p.streak === 5 && !p.fiveDayBonusAwardedCycle) {
+          p.fiveDayBonusAwardedCycle = true;
+          awardXpAndGold(ownerPlayerId, 50, 50, true);
+          showToast(`⚡ 5-Day Streak Milestone! ${p.name} earned +50 XP & +50g!`, 'gold');
+          pushLog(`⚡ ${p.name} hit a 5-day streak milestone (+50 XP / +50g)`, ownerPlayerId, null);
+        }
+      }
+
+      const p1Daily = getVisibleChores(getPlayerLoadoutKey('p1')).daily;
+      const p2Daily = getVisibleChores(getPlayerLoadoutKey('p2')).daily;
+      if (p1Daily.length > 0 && p1Daily.every(c => c.done) && p2Daily.length > 0 && p2Daily.every(c => c.done) && state.rotation.coopSyncAwardedDate !== today) {
+        state.rotation.coopSyncAwardedDate = today;
+        state.guildBank += 25;
+        showToast(`🌿 Co-op Sync Bonus! Both finished dailies (+25 Guild XP)`, 'success');
+        pushLog(`🌿 Co-op Sync Bonus triggered! +25 XP to Co-op Guild Bank`, null, null);
+      }
+
+      evaluateBadges(ownerPlayerId);
+    }
+
+    function petCat(catId, playerId) {
+      const cat = state.cats.find(c => c.id === catId);
+      const p = state.players[playerId];
+      if (!cat || !p) return;
+
+      p.petsToday = p.petsToday || 0;
+      cat.petsToday = (cat.petsToday || 0) + 1;
+      cat.totalPets = (cat.totalPets || 0) + 1;
+
+      if (p.petsToday < DAILY_CAT_PET_CAP) {
+        p.petsToday += 1;
+        awardXpAndGold(playerId, 1, 1, true);
+        showToast(`🐾 ${p.name} petted ${cat.name}! Purr~ (+1 XP · +1g)`);
+        pushLog(`🐾 ${p.name} petted ${cat.name} (+1 XP / +1g)`, playerId, {
+          type: 'cat_pet', catId, playerId, xp: 1, gold: 1
+        });
+      } else {
+        showToast(`🐾 ${cat.name} purrs happily for ${p.name}! (Daily +1 XP cap reached)`);
+      }
+
+      saveState();
+      renderHeader();
+      renderQuestBoard();
+
+      const cardEl = document.getElementById(`cat-card-${catId}`);
+      if (cardEl) {
+        cardEl.classList.add('purring');
+        setTimeout(() => cardEl.classList.remove('purring'), 260);
+      }
+    }
+
+    function completeLoadoutChore(loadoutKey, choreId, actingPlayerId, mode = 'normal') {
+      const chore = state.loadouts[loadoutKey].chores.find(c => c.id === choreId);
+      if (!chore) return;
+
+      const ownerId = state.rotation.p1Loadout === loadoutKey ? 'p1' : 'p2';
+      const actor = state.players[actingPlayerId];
+      const today = getTodayKey();
+
+      if (chore.repeatableMax) {
+        if (chore.repeatCount >= chore.repeatableMax) return;
+        chore.repeatCount += 1;
+        chore.done = chore.repeatCount >= chore.repeatableMax;
+        chore.doneBy = actingPlayerId;
+      } else {
+        if (chore.done) return;
+        chore.done = true;
+        chore.doneBy = actingPlayerId;
+      }
+
+      const mult = chore.freq === 'daily' ? getStreakInfo(actor.streak).mult : 1.0;
+      const earnedXp = Math.round(chore.xp * mult);
+      const earnedGold = earnedXp;
+
+      awardXpAndGold(actingPlayerId, earnedXp, earnedGold, true);
+
+      actor.stats.completedChoreIds[chore.id] = true;
+      if (chore.id === 'b_litter') actor.stats.litterCount += 1;
+      if (chore.id === 'b_laundry_wash') actor.stats.lastLaundryWashTs = Date.now();
+      if (chore.id === 'b_laundry_put') {
+        if (actor.stats.lastLaundryWashTs && (Date.now() - actor.stats.lastLaundryWashTs) <= 24 * 3600 * 1000) {
+          actor.stats.foldedFastCount += 1;
+          actor.stats.lastLaundryWashTs = null;
+        }
+      }
+      if (chore.id === 'a_sink' && actor.stats.lastSinkDate !== today) {
+        const yest = new Date(); yest.setDate(yest.getDate() - 1);
+        actor.stats.sinkStreak = (actor.stats.lastSinkDate === getTodayKey(yest)) ? actor.stats.sinkStreak + 1 : 1;
+        actor.stats.lastSinkDate = today;
+      }
+      if (mode === 'steal') actor.stats.stealCount += 1;
+      if (mode === 'cover') actor.stats.generousCount += 1;
+
+      const prefix = mode === 'steal' ? '🦝 STOLE' : mode === 'cover' ? '💛 COVERED' : '🌿';
+      const multNote = mult > 1 ? ` (${mult}×)` : '';
+      showToast(`${prefix} ${chore.name} — ${actor.name} +${earnedXp} XP · +${earnedGold}g${multNote}`);
+
+      pushLog(
+        `${prefix} ${actor.name} completed "${chore.name}" (+${earnedXp} XP / +${earnedGold}g${multNote})`,
+        actingPlayerId,
+        { type: 'loadout_chore', loadoutKey, choreId, playerId: actingPlayerId, xp: earnedXp, gold: earnedGold, wasRepeatable: Boolean(chore.repeatableMax) }
+      );
+
+      if (chore.freq === 'daily') checkDailyCompletionAndSync(ownerId);
+      evaluateBadges(actingPlayerId);
+
+      saveState();
+      renderAll();
+    }
+
+    function claimBossBattle(bossId, playerId) {
+      const boss = state.bossBattles.find(b => b.id === bossId);
+      if (!boss || boss.doneThisMonth) return;
+      const p = state.players[playerId];
+      const month = getMonthKey();
+
+      boss.doneThisMonth = true;
+      boss.lastDone = getTodayKey();
+      boss.lastDoneBy = playerId;
+
+      awardXpAndGold(playerId, boss.xp, boss.xp, true);
+      p.stats.completedChoreIds[boss.id] = true;
+      if (p.stats.bossesMonthKey !== month) { p.stats.bossesMonthKey = month; p.stats.bossesThisMonth = 0; }
+      p.stats.bossesThisMonth += 1;
+
+      showToast(`🍄 Boss Defeated! ${p.name} claimed "${boss.name}" (+${boss.xp} XP / +${boss.xp}g)`, 'gold');
+      pushLog(`🍄 ${p.name} defeated Boss "${boss.name}" (+${boss.xp} XP / +${boss.xp}g)`, playerId, { type: 'boss', bossId, playerId, xp: boss.xp, gold: boss.xp });
+
+      evaluateBadges(playerId);
+      saveState();
+      renderAll();
+    }
+
+    function claimSideQuest(sqId, playerId) {
+      const sq = state.sideQuests.find(s => s.id === sqId);
+      if (!sq) return;
+      const p = state.players[playerId];
+      awardXpAndGold(playerId, sq.xp, sq.xp, true);
+      showToast(`✨ ${p.name} completed "${sq.name}" (+${sq.xp} XP / +${sq.xp}g)`);
+      pushLog(`✨ ${p.name} completed Side Quest "${sq.name}" (+${sq.xp} XP / +${sq.xp}g)`, playerId, { type: 'side_quest', playerId, xp: sq.xp, gold: sq.xp });
+      evaluateBadges(playerId);
+      saveState();
+      renderAll();
+    }
+
+    function activateStreakShield(playerId) {
+      const p = state.players[playerId];
+      if (p.shieldActiveDate === getTodayKey()) { showToast(`🛡️ ${p.name}'s Streak Shield is already active today.`); return; }
+      if (p.shields <= 0) { showToast(`No Streak Shields left! Buy one in the Prize Shop for 100g.`); return; }
+      openModal(`
+        <h3 class="modal-title">🛡️ Activate Streak Shield?</h3>
+        <p style="margin:0;color:var(--text-secondary)">Use <strong>1 Streak Shield</strong> for <strong>${escapeHtml(p.name)}</strong>? This freezes their <strong>${p.streak}-day streak</strong> until tomorrow.</p>
+        <div class="modal-actions">
+          <button class="secondary-btn" onclick="closeModal()">Cancel</button>
+          <button class="primary-btn" onclick="confirmActivateShield('${playerId}')">Activate Shield</button>
+        </div>
+      `);
+    }
+
+    window.confirmActivateShield = function(playerId) {
+      const p = state.players[playerId];
+      p.shields -= 1;
+      p.shieldActiveDate = getTodayKey();
+      pushLog(`🛡️ ${p.name} activated a Streak Shield for today`, playerId, null);
+      showToast(`🛡️ Streak Shield active for ${p.name}!`, 'success');
+      closeModal();
+      saveState();
+      renderAll();
+    };
+
+    function triggerPrestige(playerId) {
+      const p = state.players[playerId];
+      if (p.cycleXp < 12000) return;
+      openModal(`
+        <h3 class="modal-title">★ Prestige ${escapeHtml(p.name)}?</h3>
+        <p style="margin:0;color:var(--text-secondary)">
+          You reached <strong>Level 10: Grand Archmage of the Home</strong>!<br/><br/>
+          • Resets Level to <strong>1</strong> (Lifetime XP, Wardrobe &amp; Badges stay forever)<br/>
+          • Adds a permanent <strong>★</strong> star next to your name<br/>
+          • Awards a <strong>+500 Gold</strong> celebration payout!
+        </p>
+        <div class="modal-actions">
+          <button class="secondary-btn" onclick="closeModal()">Not Yet</button>
+          <button class="redeem-btn" onclick="confirmPrestige('${playerId}')">Prestige Now (+500g)</button>
+        </div>
+      `);
+    }
+
+    window.confirmPrestige = function(playerId) {
+      const p = state.players[playerId];
+      p.prestige += 1; p.cycleXp = 0; p.level = 1; p.gold += 500;
+      showToast(`★ ${p.name} Prestiged (★${p.prestige})! +500 Gold awarded!`, 'gold');
+      pushLog(`★ ${p.name} Prestiged to ★${p.prestige} and received +500g!`, playerId, null);
+      closeModal(); saveState(); renderAll();
+    };
+
+    /* ========================================================================
+       Wardrobe Buy & Equip Logic
+       ======================================================================== */
+    function isWardrobeItemUnlocked(player, item) {
+      const lv = getLevelInfo(player.cycleXp).current.level;
+      const effectiveLevel = player.prestige > 0 ? 10 : lv;
+      if (item.costGold === 0) {
+        return effectiveLevel >= item.reqLevel;
+      }
+      return player.wardrobe.owned.includes(item.id);
+    }
+
+    window.selectWardrobeItem = function(playerId, itemId) {
+      const p = state.players[playerId];
+      const item = WARDROBE_ITEMS.find(i => i.id === itemId);
+      if (!p || !item) return;
+
+      const lv = getLevelInfo(p.cycleXp).current.level;
+      const effectiveLevel = p.prestige > 0 ? 10 : lv;
+
+      // XP-locked milestone item
+      if (item.costGold === 0 && effectiveLevel < item.reqLevel) {
+        const reqLv = LEVELS.find(l => l.level === item.reqLevel);
+        showToast(`🔒 Reach Level ${item.reqLevel} (${reqLv.xp.toLocaleString()} XP) to unlock "${item.name}"!`);
+        return;
+      }
+
+      // Already owned / unlocked -> equip!
+      if (isWardrobeItemUnlocked(p, item)) {
+        p.wardrobe.equipped[item.slot] = item.id;
+        saveState();
+        renderAll();
+        showToast(`✨ ${p.name} equipped "${item.name}"!`);
+        return;
+      }
+
+      // Buy with Gold
+      if (p.gold < item.costGold) {
+        showToast(`Not enough Gold! ${p.name} has ${p.gold}g, needs ${item.costGold}g.`);
+        return;
+      }
+
+      p.gold -= item.costGold;
+      p.wardrobe.owned.push(item.id);
+      p.wardrobe.equipped[item.slot] = item.id;
+      pushLog(`🧥 ${p.name} bought & equipped "${item.name}" (-${item.costGold}g)`, playerId, null);
+      showToast(`🧥 ${p.name} bought "${item.name}" for ${item.costGold}g!`, 'gold');
+      saveState();
+      renderAll();
+    };
+
+    /* ========================================================================
+       Prize Shop, Log & Undo
+       ======================================================================== */
+    function openRedeemModal(prizeId) {
+      const prize = state.prizes.find(pr => pr.id === prizeId);
+      if (!prize) return;
+
+      if (prize.isCoop) {
+        const canAfford = state.guildBank >= prize.cost;
+        openModal(`
+          <h3 class="modal-title">🌿 Redeem Co-op Reward</h3>
+          <p style="margin:0;font-weight:700;font-size:16px;">${escapeHtml(prize.name)}</p>
+          <p style="margin:0;color:var(--text-secondary);font-size:13.5px;">${escapeHtml(prize.desc)}</p>
+          <div style="padding:12px;border-radius:10px;background:var(--coop-soft);color:var(--coop);font-weight:800;">
+            Cost: ${prize.cost.toLocaleString()} Guild XP &nbsp;·&nbsp; Bank: ${state.guildBank.toLocaleString()} XP
+          </div>
+          <div class="modal-actions">
+            <button class="secondary-btn" onclick="closeModal()">Cancel</button>
+            <button class="redeem-btn coop" ${canAfford ? '' : 'disabled'} onclick="confirmRedeemCoop('${prize.id}')">
+              ${canAfford ? 'Redeem from Guild Bank' : 'Not Enough Guild XP'}
+            </button>
+          </div>
+        `);
+        return;
+      }
+
+      const p1 = state.players.p1;
+      const p2 = state.players.p2;
+      openModal(`
+        <h3 class="modal-title">✨ Redeem Prize</h3>
+        <p style="margin:0;font-weight:700;font-size:16px;">${escapeHtml(prize.name)} <span style="color:var(--gold)">(${prize.cost.toLocaleString()}g)</span></p>
+        <p style="margin:0;color:var(--text-secondary);font-size:13.5px;">${escapeHtml(prize.desc)}</p>
+        <div class="form-field">
+          <label>Who is paying?</label>
+          <select id="redeemBuyer">
+            <option value="p1">${escapeHtml(p1.name)} (${p1.gold.toLocaleString()}g)</option>
+            <option value="p2">${escapeHtml(p2.name)} (${p2.gold.toLocaleString()}g)</option>
+          </select>
+        </div>
+        ${prize.isShield ? '' : `
+          <label style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;cursor:pointer;">
+            <input type="checkbox" id="redeemAsGift" style="width:20px;height:20px;" />
+            Gift this reward to my partner (counts for Generous Partner badge)
+          </label>
+        `}
+        <div class="modal-actions">
+          <button class="secondary-btn" onclick="closeModal()">Cancel</button>
+          <button class="redeem-btn" onclick="confirmRedeemIndividual('${prize.id}')">Confirm Redeem</button>
+        </div>
+      `);
+    }
+
+    window.confirmRedeemCoop = function(prizeId) {
+      const prize = state.prizes.find(pr => pr.id === prizeId);
+      if (!prize || state.guildBank < prize.cost) return;
+      state.guildBank -= prize.cost;
+      state.inventory.unshift({ id: 'inv_' + Date.now(), prizeName: prize.name, tier: 'Co-op', redeemedBy: 'Both', giftedTo: null, isCoop: true, redeemedAt: new Date().toLocaleDateString(), fulfilled: false });
+      showToast(`🎉 Co-op Reward Redeemed: ${prize.name}!`, 'gold');
+      pushLog(`🌿 Redeemed Co-op Reward "${prize.name}" (-${prize.cost.toLocaleString()} Guild XP)`, null, null);
+      closeModal(); saveState(); renderAll();
+    };
+
+    window.confirmRedeemIndividual = function(prizeId) {
+      const prize = state.prizes.find(pr => pr.id === prizeId);
+      const buyerId = document.getElementById('redeemBuyer').value;
+      const giftEl = document.getElementById('redeemAsGift');
+      const isGift = giftEl ? giftEl.checked : false;
+      const buyer = state.players[buyerId];
+      const partner = state.players[buyerId === 'p1' ? 'p2' : 'p1'];
+
+      if (buyer.gold < prize.cost) { showToast(`Not enough Gold! ${buyer.name} has ${buyer.gold}g, needs ${prize.cost}g.`); return; }
+      buyer.gold -= prize.cost;
+
+      if (prize.isShield) {
+        buyer.shields += 1;
+        showToast(`🛡️ ${buyer.name} bought +1 Streak Shield!`, 'success');
+        pushLog(`🛡️ ${buyer.name} bought an Extra Streak Shield (-${prize.cost}g)`, buyerId, null);
+      } else {
+        state.inventory.unshift({ id: 'inv_' + Date.now(), prizeName: prize.name, tier: prize.tier, redeemedBy: buyer.name, giftedTo: isGift ? partner.name : null, isCoop: false, redeemedAt: new Date().toLocaleDateString(), fulfilled: false });
+        if (isGift) { buyer.stats.generousCount += 1; evaluateBadges(buyerId); }
+        const giftTxt = isGift ? ` as a gift for ${partner.name}` : '';
+        showToast(`🎟️ ${buyer.name} redeemed "${prize.name}"${giftTxt}!`, 'gold');
+        pushLog(`🎟️ ${buyer.name} redeemed "${prize.name}"${giftTxt} (-${prize.cost}g)`, buyerId, null);
+      }
+      closeModal(); saveState(); renderAll();
+    };
+
+    window.fulfillCoupon = function(invId) {
+      const item = state.inventory.find(i => i.id === invId);
+      if (!item) return;
+      item.fulfilled = true;
+      showToast(`✅ Marked "${item.prizeName}" as fulfilled!`, 'success');
+      saveState(); renderAll();
+    };
+
+    function pushLog(text, playerId, undoData) {
+      state.activityLog.unshift({
+        id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        ts: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' · ' + new Date().toLocaleDateString([], { month: 'short', day: 'numeric' }),
+        text, playerId, undoData
+      });
+      if (state.activityLog.length > 60) state.activityLog.length = 60;
+    }
+
+    window.undoLogEntry = function(logId) {
+      const idx = state.activityLog.findIndex(l => l.id === logId);
+      if (idx === -1) return;
+      const u = state.activityLog[idx].undoData;
+      if (!u) return;
+
+      const p = state.players[u.playerId];
+      if (p) {
+        p.lifetimeXp = Math.max(0, p.lifetimeXp - u.xp);
+        p.cycleXp = Math.max(0, p.cycleXp - u.xp);
+        p.gold = Math.max(0, p.gold - u.gold);
+        p.level = getLevelInfo(p.cycleXp).current.level;
+        state.guildBank = Math.max(0, state.guildBank - u.xp);
+      }
+
+      if (u.type === 'loadout_chore') {
+        const chore = state.loadouts[u.loadoutKey]?.chores.find(c => c.id === u.choreId);
+        if (chore) {
+          if (u.wasRepeatable) {
+            chore.repeatCount = Math.max(0, (chore.repeatCount || 1) - 1);
+            chore.done = chore.repeatCount >= chore.repeatableMax;
+          } else { chore.done = false; chore.doneBy = null; }
+        }
+      } else if (u.type === 'boss') {
+        const boss = state.bossBattles.find(b => b.id === u.bossId);
+        if (boss) { boss.doneThisMonth = false; if (p) p.stats.bossesThisMonth = Math.max(0, p.stats.bossesThisMonth - 1); }
+      } else if (u.type === 'cat_pet') {
+        if (p) p.petsToday = Math.max(0, (p.petsToday || 1) - 1);
+        const cat = state.cats.find(c => c.id === u.catId);
+        if (cat) { cat.petsToday = Math.max(0, (cat.petsToday || 1) - 1); cat.totalPets = Math.max(0, (cat.totalPets || 1) - 1); }
+      }
+
+      state.activityLog.splice(idx, 1);
+      showToast(`↩️ Undid action & refunded ${u.xp} XP / ${u.gold}g`);
+      saveState(); renderAll();
+    };
+
+    /* ========================================================================
+       Rendering Functions
+       ======================================================================== */
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function renderHeader() {
+      const renderPlayerCard = (pid) => {
+        const p = state.players[pid];
+        const lv = getLevelInfo(p.cycleXp);
+        const sInfo = getStreakInfo(p.streak);
+        const shieldActive = p.shieldActiveDate === getTodayKey();
+        const stars = p.prestige > 0 ? '★'.repeat(p.prestige) : '';
+        const canPrestige = p.cycleXp >= 12000;
+
+        return `
+          <div class="player-card ${pid}">
+            <div class="player-top-row">
+              <div class="player-identity">
+                <div class="avatar-badge" onclick="openWardrobeFor('${pid}')" title="Tap to customize ${escapeHtml(p.name)}'s outfit!">${renderPlayerAvatar(p)}</div>
+                <div class="player-name-block">
+                  <div class="player-name-line">
+                    <span class="player-name">${escapeHtml(p.name)}</span>
+                    ${stars ? `<span class="prestige-stars" title="Prestige ${p.prestige}">${stars}</span>` : ''}
+                  </div>
+                  <div class="player-title">Lv.${lv.current.level} · ${escapeHtml(lv.current.title)}</div>
+                </div>
+              </div>
+              <div class="player-currencies">
+                <div class="gold-pill tabular" title="Spendable Gold">🪙 ${p.gold.toLocaleString()}g</div>
+              </div>
+            </div>
+
+            <div class="xp-bar-wrap">
+              <div class="xp-meta tabular">
+                <span>${p.cycleXp.toLocaleString()} XP ${lv.next ? `/ ${lv.next.xp.toLocaleString()}` : '(MAX)'}</span>
+                <span>Lifetime: ${p.lifetimeXp.toLocaleString()} XP</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width:${lv.progressPct}%"></div>
+              </div>
+            </div>
+
+            <div class="player-bottom-row">
+              <div class="streak-chip tabular">
+                🔥 ${p.streak}d Streak
+                <span class="streak-mult">${sInfo.mult}×</span>
+                <span style="color:var(--text-muted);font-weight:600;font-size:11.5px;">${sInfo.label}</span>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                ${canPrestige ? `<button class="prestige-btn" onclick="triggerPrestige('${pid}')">★ Prestige</button>` : ''}
+                <button class="shield-btn ${shieldActive ? 'active' : ''}" onclick="activateStreakShield('${pid}')">
+                  🛡️ ${shieldActive ? 'Active Today' : `${p.shields} Shield${p.shields === 1 ? '' : 's'}`}
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      };
+
+      const nextGoal = state.guildBank < 1500 ? 1500 : 3000;
+      const guildPct = Math.min(100, Math.round((state.guildBank / nextGoal) * 100));
+      const syncedToday = state.rotation.coopSyncAwardedDate === getTodayKey();
+      const nowStr = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+      document.getElementById('topHeader').innerHTML = `
+        ${renderPlayerCard('p1')}
+        <div class="guild-card">
+          <div class="guild-header">
+            <span class="guild-label">🌿 Woodland Guild Bank</span>
+            <span class="clock-pill tabular" id="liveClock">${nowStr}</span>
+          </div>
+          <div class="guild-amount tabular">${state.guildBank.toLocaleString()} <span>Combined XP</span></div>
+          <div>
+            <div class="xp-meta tabular" style="margin-bottom:4px;">
+              <span>Next Goal: ${nextGoal.toLocaleString()} XP</span>
+              <span>${guildPct}%</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill coop-fill" style="width:${guildPct}%"></div></div>
+          </div>
+          <div class="guild-status-row">
+            <span class="sync-badge ${syncedToday ? 'synced' : ''}">${syncedToday ? '✓ Co-op Synced (+25)' : 'Co-op Sync: +25 XP'}</span>
+            <span>Steal @ ${formatCutoffTime()}</span>
+          </div>
+        </div>
+        ${renderPlayerCard('p2')}
+      `;
+
+      const pendingCount = state.inventory.filter(i => !i.fulfilled).length;
+      const badgeEl = document.getElementById('pendingCouponBadge');
+      badgeEl.textContent = pendingCount;
+      badgeEl.style.display = pendingCount > 0 ? 'inline-block' : 'none';
+    }
+
+    window.openWardrobeFor = function(pid) {
+      wardrobePlayer = pid;
+      switchTab('wardrobe');
+    };
+
+    /* ========================================================================
+       JOURNEY MAP VIEW
+       ======================================================================== */
+    function getPlayerMapPoint(cycleXp) {
+      const info = getLevelInfo(cycleXp);
+      const cur = info.current;
+      const nxt = info.next;
+      if (!nxt) return { x: cur.x, y: cur.y };
+      const t = Math.max(0, Math.min(1, (cycleXp - cur.xp) / (nxt.xp - cur.xp)));
+      return {
+        x: cur.x + (nxt.x - cur.x) * t,
+        y: cur.y + (nxt.y - cur.y) * t
+      };
+    }
+
+    function renderJourneyMap() {
+      const p1 = state.players.p1;
+      const p2 = state.players.p2;
+      const isDark = state.theme === 'dark';
+
+      const pt1 = getPlayerMapPoint(p1.cycleXp);
+      const pt2 = getPlayerMapPoint(p2.cycleXp);
+      // Slight horizontal offset if both travelers are at the exact same spot
+      const dist = Math.hypot(pt1.x - pt2.x, pt1.y - pt2.y);
+      const p1Draw = dist < 34 ? { x: pt1.x - 18, y: pt1.y } : pt1;
+      const p2Draw = dist < 34 ? { x: pt2.x + 18, y: pt2.y } : pt2;
+
+      const pathD = LEVELS.map((lv, i) => `${i === 0 ? 'M' : 'L'} ${lv.x} ${lv.y}`).join(' ');
+      const maxLv = Math.max(getLevelInfo(p1.cycleXp).current.level, getLevelInfo(p2.cycleXp).current.level);
+
+      const trailBg = isDark ? '#182C22' : '#DCEAD7';
+      const hill1 = isDark ? '#1F362A' : '#CBE0C5';
+      const hill2 = isDark ? '#1A3025' : '#BED6B7';
+      const pathStroke = isDark ? '#3B5949' : '#B7A98B';
+      const textCol = isDark ? '#EBF5ED' : '#1A2D22';
+      const subCol = isDark ? '#9BB8A6' : '#4C6657';
+
+      // Decorative pine trees
+      const trees = [
+        [40, 120], [115, 75], [225, 95], [320, 75], [440, 70], [540, 68], [660, 72], [750, 65], [850, 72],
+        [120, 295], [235, 300], [360, 290], [455, 300], [575, 295], [670, 295], [790, 290], [920, 285]
+      ];
+
+      const mapSvg = `
+        <svg class="map-svg" viewBox="0 0 1000 340" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <clipPath id="p1Clip"><circle cx="0" cy="0" r="20"/></clipPath>
+            <clipPath id="p2Clip"><circle cx="0" cy="0" r="20"/></clipPath>
+          </defs>
+          <rect width="1000" height="340" fill="${trailBg}"/>
+          <!-- Soft rolling woodland hills -->
+          <path d="M0 240 Q180 180 380 230 T780 215 T1000 240 L1000 340 L0 340 Z" fill="${hill1}"/>
+          <path d="M0 285 Q240 250 520 290 T1000 275 L1000 340 L0 340 Z" fill="${hill2}"/>
+
+          <!-- Decorative Forest Pines -->
+          ${trees.map(([tx, ty]) => `
+            <g transform="translate(${tx},${ty})" opacity="0.55">
+              <polygon points="0,-18 -11,4 11,4" fill="${isDark ? '#2F5943' : '#6A9E74'}"/>
+              <polygon points="0,-9 -14,12 14,12" fill="${isDark ? '#274C39' : '#588B63'}"/>
+              <rect x="-2.5" y="12" width="5" height="6" fill="#6F533A"/>
+            </g>
+          `).join('')}
+
+          <!-- Winding Dirt/Moss Trail -->
+          <path d="${pathD}" fill="none" stroke="${pathStroke}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
+          <path d="${pathD}" fill="none" stroke="${isDark ? '#70B892' : '#2A745A'}" stroke-width="4" stroke-dasharray="10 9" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+
+          <!-- 10 Level Landmarks -->
+          ${LEVELS.map(lv => {
+            const unlocked = lv.level <= maxLv;
+            return `
+              <g transform="translate(${lv.x}, ${lv.y})">
+                <circle r="21" fill="${unlocked ? (isDark ? '#2A5945' : '#FAFBF7') : (isDark ? '#1D2F26' : '#EEF3EC')}" stroke="${unlocked ? '#2A745A' : (isDark ? '#3F5D4D' : '#A9BEA4')}" stroke-width="${unlocked ? '3.5' : '2'}"/>
+                <text x="0" y="6" text-anchor="middle" font-size="19">${lv.icon}</text>
+                <rect x="-42" y="25" width="84" height="19" rx="9.5" fill="${isDark ? '#18261F' : '#FAFBF7'}" stroke="${isDark ? '#344E40' : '#CCDBC7'}" stroke-width="1"/>
+                <text x="0" y="38" text-anchor="middle" font-size="10.5" font-weight="800" fill="${textCol}">Lv.${lv.level} · ${lv.xp >= 1000 ? (lv.xp/1000) + 'k' : lv.xp}</text>
+                <text x="0" y="55" text-anchor="middle" font-size="10" font-weight="700" fill="${subCol}">${lv.landmark}</text>
+              </g>
+            `;
+          }).join('')}
+
+          <!-- Peanut Live Traveler Pin -->
+          <g transform="translate(${p1Draw.x}, ${p1Draw.y - 38})">
+            <polygon points="-7,16 7,16 0,27" fill="#B34D65"/>
+            <circle r="23" fill="#B34D65"/>
+            <g clip-path="url(#p1Clip)">
+              <g transform="translate(-20,-20) scale(0.4)">${renderPlayerAvatar(p1)}</g>
+            </g>
+            <rect x="-32" y="-39" width="64" height="16" rx="8" fill="#B34D65"/>
+            <text x="0" y="-28" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">${escapeHtml(p1.name)}</text>
+          </g>
+
+          <!-- Butter Live Traveler Pin -->
+          <g transform="translate(${p2Draw.x}, ${p2Draw.y - 38})">
+            <polygon points="-7,16 7,16 0,27" fill="#B87616"/>
+            <circle r="23" fill="#B87616"/>
+            <g clip-path="url(#p2Clip)">
+              <g transform="translate(-20,-20) scale(0.4)">${renderPlayerAvatar(p2)}</g>
+            </g>
+            <rect x="-32" y="-39" width="64" height="16" rx="8" fill="#B87616"/>
+            <text x="0" y="-28" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">${escapeHtml(p2.name)}</text>
+          </g>
+        </svg>
+      `;
+
+      const milestoneCards = LEVELS.map(lv => {
+        const p1Reached = p1.cycleXp >= lv.xp;
+        const p2Reached = p2.cycleXp >= lv.xp;
+        const p1Need = Math.max(0, lv.xp - p1.cycleXp);
+        const p2Need = Math.max(0, lv.xp - p2.cycleXp);
+
+        return `
+          <div class="milestone-card ${p1Reached || p2Reached ? 'reached' : ''}">
+            <div class="milestone-top">
+              <span class="milestone-lv">${lv.icon} Level ${lv.level} · ${lv.xp.toLocaleString()} XP</span>
+            </div>
+            <div style="font-weight:800;font-size:15.5px;">${lv.landmark}</div>
+            <div class="chore-note" style="font-weight:600;">Title: ${lv.title}</div>
+            <div class="milestone-reward-chip">🎁 ${lv.unlockText}</div>
+            <div class="chore-note tabular" style="margin-top:4px;">
+              <span class="p1-text" style="font-weight:700;">${escapeHtml(p1.name)}:</span> ${p1Reached ? '✓ Reached' : `${p1Need.toLocaleString()} XP away`}<br/>
+              <span class="p2-text" style="font-weight:700;">${escapeHtml(p2.name)}:</span> ${p2Reached ? '✓ Reached' : `${p2Need.toLocaleString()} XP away`}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('view-journey').innerHTML = `
+        <div class="journey-map-shell">
+          <div class="card-header-row">
+            <div>
+              <h2 class="card-title">🗺️ Woodland Journey Map</h2>
+              <p class="card-subtitle">Follow Peanut &amp; Butter along the forest trail! Reach new landmarks to earn +100g bonuses and unlock special Wardrobe gear.</p>
+            </div>
+            <button class="primary-btn" onclick="switchTab('wardrobe')">🧥 Open Wardrobe</button>
+          </div>
+          <div class="map-canvas-wrap">${mapSvg}</div>
+          <div class="milestone-grid">${milestoneCards}</div>
+        </div>
+      `;
+    }
+
+    /* ========================================================================
+       WARDROBE & CHARACTER CUSTOMIZER VIEW
+       ======================================================================== */
+    function renderWardrobe() {
+      const p1 = state.players.p1;
+      const p2 = state.players.p2;
+      const p = state.players[wardrobePlayer];
+      const lvInfo = getLevelInfo(p.cycleXp);
+      const effectiveLevel = p.prestige > 0 ? 10 : lvInfo.current.level;
+
+      const slots = [
+        { key: 'outfit', label: '👕 Outfits' },
+        { key: 'hat', label: '🎩 Hats & Crowns' },
+        { key: 'glasses', label: '👓 Glasses' },
+        { key: 'accessory', label: '🦋 Companions' },
+        { key: 'backdrop', label: '🌿 Backdrops' }
+      ];
+
+      const items = WARDROBE_ITEMS.filter(i => i.slot === wardrobeSlot);
+
+      const getEquippedName = (slotKey) => {
+        const id = p.wardrobe.equipped[slotKey];
+        return WARDROBE_ITEMS.find(i => i.id === id)?.name || 'Default';
+      };
+
+      const cardsHtml = items.map(item => {
+        const isEquipped = p.wardrobe.equipped[item.slot] === item.id;
+        const unlocked = isWardrobeItemUnlocked(p, item);
+        const xpLocked = item.costGold === 0 && effectiveLevel < item.reqLevel;
+        const reqLvObj = LEVELS.find(l => l.level === item.reqLevel);
+
+        let btnHtml = '';
+        if (isEquipped) {
+          btnHtml = `<button class="wardrobe-btn active" disabled>✓ Equipped</button>`;
+        } else if (xpLocked) {
+          btnHtml = `<button class="wardrobe-btn locked" onclick="selectWardrobeItem('${wardrobePlayer}', '${item.id}')">🔒 Lv.${item.reqLevel} (${reqLvObj.xp.toLocaleString()} XP)</button>`;
+        } else if (unlocked) {
+          btnHtml = `<button class="wardrobe-btn equip" onclick="selectWardrobeItem('${wardrobePlayer}', '${item.id}')">Equip</button>`;
+        } else {
+          btnHtml = `<button class="wardrobe-btn buy" onclick="selectWardrobeItem('${wardrobePlayer}', '${item.id}')">🪙 Buy (${item.costGold}g)</button>`;
+        }
+
+        return `
+          <div class="wardrobe-item-card ${isEquipped ? 'equipped' : ''} ${xpLocked ? 'locked' : ''}">
+            <div>
+              <div class="wardrobe-item-head">
+                <div class="wardrobe-swatch">${item.icon}</div>
+                <div>
+                  <div style="font-weight:800;font-size:14.5px;line-height:1.2;">${item.name}</div>
+                  <div class="chore-note" style="margin-top:2px;">${item.costGold === 0 && item.reqLevel > 1 ? `XP Milestone (Lv.${item.reqLevel})` : item.costGold === 0 ? 'Starter Item' : `${item.costGold} Gold`}</div>
+                </div>
+              </div>
+              <div class="chore-note" style="margin-top:8px;">${item.desc}</div>
+            </div>
+            ${btnHtml}
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('view-wardrobe').innerHTML = `
+        <div class="wardrobe-layout">
+          <div class="wardrobe-stage">
+            <div style="display:flex;gap:8px;width:100%;justify-content:center;">
+              <button class="filter-pill ${wardrobePlayer === 'p1' ? 'active' : ''}" onclick="setWardrobePlayer('p1')">${renderMiniPlayerAvatar(p1)} ${escapeHtml(p1.name)}</button>
+              <button class="filter-pill ${wardrobePlayer === 'p2' ? 'active' : ''}" onclick="setWardrobePlayer('p2')">${renderMiniPlayerAvatar(p2)} ${escapeHtml(p2.name)}</button>
+            </div>
+
+            <div class="portrait-showcase">${renderPlayerAvatar(p)}</div>
+
+            <div style="text-align:center;">
+              <div style="font-size:21px;font-weight:800;">${escapeHtml(p.name)}</div>
+              <div class="chore-note" style="font-weight:700;">Lv.${lvInfo.current.level} · ${lvInfo.current.title}</div>
+              <div style="margin-top:8px;display:inline-flex;gap:8px;">
+                <span class="gold-pill tabular">🪙 ${p.gold.toLocaleString()}g</span>
+                <span class="streak-chip tabular">${p.cycleXp.toLocaleString()} XP</span>
+              </div>
+            </div>
+
+            <div class="equipped-summary">
+              <div class="equipped-row"><span style="color:var(--text-muted)">Outfit</span><strong>${getEquippedName('outfit')}</strong></div>
+              <div class="equipped-row"><span style="color:var(--text-muted)">Hat</span><strong>${getEquippedName('hat')}</strong></div>
+              <div class="equipped-row"><span style="color:var(--text-muted)">Glasses</span><strong>${getEquippedName('glasses')}</strong></div>
+              <div class="equipped-row"><span style="color:var(--text-muted)">Companion</span><strong>${getEquippedName('accessory')}</strong></div>
+              <div class="equipped-row"><span style="color:var(--text-muted)">Backdrop</span><strong>${getEquippedName('backdrop')}</strong></div>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="card-header-row">
+              <div>
+                <h2 class="card-title">🧥 Woodland Boutique &amp; Wardrobe</h2>
+                <p class="card-subtitle">Spend Gold on cozy outfits, hats, glasses &amp; companions—or unlock rare gear by leveling up on the Journey Map!</p>
+              </div>
+            </div>
+
+            <div class="filter-bar">
+              ${slots.map(s => `
+                <button class="filter-pill ${wardrobeSlot === s.key ? 'active' : ''}" onclick="setWardrobeSlot('${s.key}')">${s.label}</button>
+              `).join('')}
+            </div>
+
+            <div class="wardrobe-grid">${cardsHtml}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    window.setWardrobePlayer = function(pid) { wardrobePlayer = pid; renderWardrobe(); };
+    window.setWardrobeSlot = function(slot) { wardrobeSlot = slot; renderWardrobe(); };
+
+    /* ========================================================================
+       QUEST BOARD, BOUNTIES, SHOP, TROPHIES, SETTINGS
+       ======================================================================== */
+    function renderCatCorner() {
+      const p1 = state.players.p1;
+      const p2 = state.players.p2;
+      const p1Left = Math.max(0, DAILY_CAT_PET_CAP - (p1.petsToday || 0));
+      const p2Left = Math.max(0, DAILY_CAT_PET_CAP - (p2.petsToday || 0));
+
+      return `
+        <div class="cat-corner">
+          <div class="cat-corner-intro">
+            <span style="font-size:24px;">🐾</span>
+            <div>
+              <div class="cat-corner-title">Woodland Cat Nook</div>
+              <div class="cat-corner-sub tabular">
+                Pet the kitties for <strong>+1 XP</strong> each!
+                (${escapeHtml(p1.name)}: ${p1Left}/${DAILY_CAT_PET_CAP} left · ${escapeHtml(p2.name)}: ${p2Left}/${DAILY_CAT_PET_CAP} left today)
+              </div>
+            </div>
+          </div>
+          <div class="cat-cards-row">
+            ${state.cats.map(cat => `
+              <div class="cat-mini-card" id="cat-card-${cat.id}">
+                <div class="cat-svg-wrap">${CAT_SVGS[cat.svgKey] || CAT_SVGS.cat1}</div>
+                <div class="cat-meta">
+                  <span class="cat-name">${escapeHtml(cat.name)}</span>
+                  <span class="cat-pets-count tabular">♥ ${cat.petsToday || 0} today</span>
+                </div>
+                <div class="pet-btn-group">
+                  <button class="pet-btn p1" onclick="petCat('${cat.id}', 'p1')">${escapeHtml(p1.name)} +1</button>
+                  <button class="pet-btn p2" onclick="petCat('${cat.id}', 'p2')">${escapeHtml(p2.name)} +1</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderQuestBoard() {
+      const stealOpen = isStealWindowOpen();
+      const p1Lk = getPlayerLoadoutKey('p1');
+      const p2Lk = getPlayerLoadoutKey('p2');
+
+      const renderColumn = (pid, lk) => {
+        const p = state.players[pid];
+        const otherId = pid === 'p1' ? 'p2' : 'p1';
+        const other = state.players[otherId];
+        const loadout = state.loadouts[lk];
+        const { daily, weekly } = getVisibleChores(lk);
+        const dailyDoneCount = daily.filter(c => c.done).length;
+        const allDailyDone = daily.length > 0 && dailyDoneCount === daily.length;
+        const mult = getStreakInfo(p.streak).mult;
+
+        const renderChore = (c) => {
+          const isStealable = c.freq === 'daily' && !c.done && stealOpen;
+          const displayXp = c.freq === 'daily' ? Math.round(c.xp * mult) : c.xp;
+          const isRepeat = Boolean(c.repeatableMax);
+          const doneLabel = c.doneBy && c.doneBy !== pid ? `Done by ${state.players[c.doneBy].name}` : '';
+
+          return `
+            <div class="chore-item ${c.done ? 'completed' : ''} ${isStealable ? 'stealable' : ''}">
+              <button class="chore-check-btn" onclick="completeLoadoutChore('${lk}', '${c.id}', '${pid}', 'normal')" ${c.done ? 'disabled' : ''} aria-label="Complete ${escapeHtml(c.name)}">${c.done ? '✓' : ''}</button>
+              <div class="chore-info">
+                <div class="chore-title">${escapeHtml(c.name)}</div>
+                <div class="chore-note">
+                  ${isRepeat ? `<span class="repeat-pill tabular">${c.repeatCount || 0} / ${c.repeatableMax} this week</span> ` : ''}
+                  ${c.freq === 'biweekly' ? '<span class="repeat-pill">Bi-Weekly</span> ' : ''}
+                  ${doneLabel ? `<strong>${escapeHtml(doneLabel)}</strong> · ` : ''}
+                  ${escapeHtml(c.note)}
+                </div>
+              </div>
+              <div class="chore-right">
+                <span class="xp-tag tabular">+${displayXp} XP</span>
+                ${!c.done && isStealable ? `
+                  <button class="steal-btn" onclick="completeLoadoutChore('${lk}', '${c.id}', '${otherId}', 'steal')">🦝 Steal!</button>
+                ` : !c.done ? `
+                  <button class="cover-btn" onclick="completeLoadoutChore('${lk}', '${c.id}', '${otherId}', 'cover')">Cover</button>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        };
+
+        return `
+          <div class="loadout-column ${pid}-col">
+            <div class="loadout-header">
+              <div class="loadout-title-group">
+                <span class="loadout-owner-tag ${pid}-text">${renderMiniPlayerAvatar(p)} ${escapeHtml(p.name)}'s Loadout (${lk})</span>
+                <span class="loadout-name">${escapeHtml(loadout.name)}</span>
+              </div>
+              <span class="daily-progress-pill tabular ${allDailyDone ? 'all-done' : ''}">
+                ${allDailyDone ? '✓ All Dailies Done' : `Dailies: ${dailyDoneCount}/${daily.length}`}
+              </span>
+            </div>
+
+            <div>
+              <div class="section-heading">
+                <span>Daily Quests ${mult > 1 ? `(${mult}× Streak Active)` : ''}</span>
+                <span>Resets Midnight</span>
+              </div>
+              <div class="chore-list">${daily.map(renderChore).join('')}</div>
+            </div>
+
+            <div>
+              <div class="section-heading">
+                <span>Weekly Quests</span>
+                <span>Swaps Sunday Night</span>
+              </div>
+              <div class="chore-list">${weekly.map(renderChore).join('')}</div>
+            </div>
+          </div>
+        `;
+      };
+
+      const banner = stealOpen ? `<div class="steal-banner"><span>🦝 Steal-a-Chore Window is OPEN (past ${formatCutoffTime()})! Unfinished dailies can be stolen for full XP &amp; Gold.</span></div>` : '';
+
+      document.getElementById('view-quests').innerHTML = `
+        ${renderCatCorner()}
+        ${banner}
+        <div class="quest-split">
+          ${renderColumn('p1', p1Lk)}
+          ${renderColumn('p2', p2Lk)}
+        </div>
+      `;
+    }
+
+    function renderBountyBoard() {
+      const p1 = state.players.p1;
+      const p2 = state.players.p2;
+
+      const bossHtml = state.bossBattles.map(b => `
+        <div class="bounty-card ${b.doneThisMonth ? 'claimed' : ''}">
+          <div>
+            <div class="bounty-top">
+              <span class="status-pill ${b.status === 'Core' ? 'core' : ''}">${b.status} Boss</span>
+              <span class="xp-tag tabular">+${b.xp} XP · ${b.xp}g</span>
+            </div>
+            <div class="chore-title" style="margin-top:8px;">${escapeHtml(b.name)}</div>
+            <div class="chore-note" style="margin-top:4px;">${b.lastDone ? `Last cleared: ${b.lastDone} by ${escapeHtml(state.players[b.lastDoneBy]?.name || '')}` : 'Not cleared yet this month'}</div>
+          </div>
+          ${b.doneThisMonth ? `<div style="font-weight:800;color:var(--success);font-size:13.5px;">✓ Defeated this month</div>` : `
+            <div class="bounty-actions">
+              <button class="claim-btn p1" onclick="claimBossBattle('${b.id}', 'p1')">${renderMiniPlayerAvatar(p1)} ${escapeHtml(p1.name)}</button>
+              <button class="claim-btn p2" onclick="claimBossBattle('${b.id}', 'p2')">${renderMiniPlayerAvatar(p2)} ${escapeHtml(p2.name)}</button>
+            </div>
+          `}
+        </div>
+      `).join('');
+
+      const sqHtml = state.sideQuests.map(s => `
+        <div class="bounty-card">
+          <div>
+            <div class="bounty-top">
+              <span class="status-pill">Repeatable</span>
+              <span class="xp-tag tabular">+${s.xp} XP · ${s.xp}g</span>
+            </div>
+            <div class="chore-title" style="margin-top:8px;">${escapeHtml(s.name)}</div>
+            <div class="chore-note" style="margin-top:4px;">${escapeHtml(s.note)}</div>
+          </div>
+          <div class="bounty-actions">
+            <button class="claim-btn p1" onclick="claimSideQuest('${s.id}', 'p1')">${renderMiniPlayerAvatar(p1)} ${escapeHtml(p1.name)}</button>
+            <button class="claim-btn p2" onclick="claimSideQuest('${s.id}', 'p2')">${renderMiniPlayerAvatar(p2)} ${escapeHtml(p2.name)}</button>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('view-bounties').innerHTML = `
+        <div class="section-card">
+          <div class="card-header-row"><div><h2 class="card-title">🍄 Monthly Boss Battles</h2><p class="card-subtitle">Unassigned deep cleans. Either player can claim them once per month.</p></div></div>
+          <div class="bounty-grid">${bossHtml}</div>
+        </div>
+        <div class="section-card">
+          <div class="card-header-row"><div><h2 class="card-title">✨ Bonus Side Quests</h2><p class="card-subtitle">Flexible, repeatable household missions claimable anytime.</p></div></div>
+          <div class="bounty-grid">${sqHtml}</div>
+        </div>
+      `;
+    }
+
+    function renderPrizeShop() {
+      const filters = ['All', 'Utility', 'Tier 1', 'Tier 2', 'Tier 3', 'Co-op'];
+      const filtered = state.prizes.filter(pr => shopFilter === 'All' || pr.tier === shopFilter);
+      const pending = state.inventory.filter(i => !i.fulfilled);
+      const fulfilled = state.inventory.filter(i => i.fulfilled).slice(0, 8);
+
+      document.getElementById('view-shop').innerHTML = `
+        ${pending.length > 0 ? `
+          <div class="section-card">
+            <div class="card-header-row"><div><h2 class="card-title">🎟️ Active / Pending Reward Coupons (${pending.length})</h2><p class="card-subtitle">Tap "Fulfilled" once the reward has been cashed in.</p></div></div>
+            <div class="inventory-list">
+              ${pending.map(item => `
+                <div class="coupon-card">
+                  <div>
+                    <div style="font-weight:800;font-size:15px;">${escapeHtml(item.prizeName)}</div>
+                    <div class="chore-note">${item.isCoop ? '🌿 Co-op Reward' : `Redeemed by ${escapeHtml(item.redeemedBy)}${item.giftedTo ? ` → 🎁 Gifted to ${escapeHtml(item.giftedTo)}` : ''}`} · ${item.redeemedAt}</div>
+                  </div>
+                  <button class="fulfill-btn" onclick="fulfillCoupon('${item.id}')">Fulfilled ✓</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="section-card">
+          <div class="card-header-row"><div><h2 class="card-title">✨ Prize Shop &amp; Co-op Rewards</h2><p class="card-subtitle">Spend individual Gold on real-life perks, or Woodland Guild Bank XP on couple outings.</p></div></div>
+          <div class="filter-bar">${filters.map(f => `<button class="filter-pill ${shopFilter === f ? 'active' : ''}" onclick="setShopFilter('${f}')">${f}</button>`).join('')}</div>
+          <div class="shop-grid">
+            ${filtered.map(pr => `
+              <div class="prize-card ${pr.isCoop ? 'coop-prize' : ''}">
+                <div>
+                  <div class="prize-tier">${escapeHtml(pr.tier)}</div>
+                  <div class="prize-name">${escapeHtml(pr.name)}</div>
+                  <div class="prize-desc">${escapeHtml(pr.desc)}</div>
+                </div>
+                <div class="prize-footer">
+                  <span class="xp-tag tabular" style="${pr.isCoop ? 'background:var(--bg-surface);color:var(--coop);' : ''}">${pr.isCoop ? `🌿 ${pr.cost.toLocaleString()} Guild XP` : `🪙 ${pr.cost.toLocaleString()}g`}</span>
+                  <button class="redeem-btn ${pr.isCoop ? 'coop' : ''}" onclick="openRedeemModal('${pr.id}')">Redeem</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        ${fulfilled.length > 0 ? `
+          <div class="section-card">
+            <h3 class="card-title" style="font-size:16px;margin-bottom:10px;">Past Fulfilled Rewards</h3>
+            <div class="chore-note">${fulfilled.map(f => `✓ ${escapeHtml(f.prizeName)} (${escapeHtml(f.redeemedBy)}, ${f.redeemedAt})`).join(' &nbsp;·&nbsp; ')}</div>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    window.setShopFilter = function(f) { shopFilter = f; renderPrizeShop(); };
+
+    function getBadgeProgress(playerId, badgeId) {
+      const p = state.players[playerId];
+      const other = state.players[playerId === 'p1' ? 'p2' : 'p1'];
+      switch (badgeId) {
+        case 'scoop_trooper': return { cur: Math.min(15, p.stats.litterCount), max: 15 };
+        case 'folded_forgiven': return { cur: Math.min(5, p.stats.foldedFastCount), max: 5 };
+        case 'zero_sink': return { cur: Math.min(7, p.stats.sinkStreak), max: 7 };
+        case 'bounty_hunter': return { cur: Math.min(3, p.stats.bossesThisMonth), max: 3 };
+        case 'iron_streak': return { cur: Math.min(14, p.bestStreak), max: 14 };
+        case 'the_bandit': return { cur: Math.min(5, p.stats.stealCount), max: 5 };
+        case 'dynamic_duo': return { cur: Math.min(7, Math.min(p.streak, other.streak)), max: 7 };
+        case 'generous_partner': return { cur: Math.min(1, p.stats.generousCount), max: 1 };
+        case 'jack_of_all': {
+          const allIds = [...state.loadouts.A.chores.map(c => c.id), ...state.loadouts.B.chores.map(c => c.id), ...state.bossBattles.map(b => b.id)];
+          return { cur: allIds.filter(id => p.stats.completedChoreIds[id]).length, max: allIds.length };
+        }
+        case 'early_bird': return { cur: p.badges.early_bird ? 1 : 0, max: 1 };
+        default: return { cur: 0, max: 1 };
+      }
+    }
+
+    function renderTrophyRoom() {
+      const p1 = state.players.p1;
+      const p2 = state.players.p2;
+      const activePlayer = state.players[trophyPlayer];
+      const unlockedCount = Object.keys(activePlayer.badges).length;
+
+      const badgesHtml = BADGE_DEFS.map(b => {
+        const unlocked = Boolean(activePlayer.badges[b.id]);
+        const prog = getBadgeProgress(trophyPlayer, b.id);
+        const pct = prog.max > 0 ? Math.min(100, Math.round((prog.cur / prog.max) * 100)) : 0;
+
+        return `
+          <div class="badge-card ${unlocked ? 'unlocked' : ''}">
+            <div class="badge-head">
+              <div class="badge-icon">${b.icon}</div>
+              <div style="min-width:0;">
+                <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--text-muted);">${b.cat}</div>
+                <div style="font-weight:800;font-size:15px;">${b.name}</div>
+              </div>
+            </div>
+            <div class="chore-note">${b.desc}</div>
+            <div style="margin-top:auto;">
+              <div class="xp-meta tabular" style="margin-bottom:4px;">
+                <span>${unlocked ? '✓ Unlocked!' : `${prog.cur} / ${prog.max}`}</span>
+                <span style="color:var(--gold);">+${b.gold}g${b.shared ? ' ea' : ''}</span>
+              </div>
+              <div class="progress-track" style="height:7px;"><div class="progress-fill" style="width:${unlocked ? 100 : pct}%;background:var(--gold);"></div></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const logHtml = state.activityLog.length === 0
+        ? `<div class="chore-note" style="padding:14px 0;">No activity recorded yet. Complete a quest or pet a cat to get started!</div>`
+        : state.activityLog.map(entry => `
+            <div class="log-row">
+              <div><div style="font-weight:600;">${escapeHtml(entry.text)}</div><div class="chore-note">${entry.ts}</div></div>
+              ${entry.undoData ? `<button class="undo-btn" onclick="undoLogEntry('${entry.id}')">Undo</button>` : ''}
+            </div>
+          `).join('');
+
+      document.getElementById('view-trophies').innerHTML = `
+        <div class="trophy-layout">
+          <div class="section-card">
+            <div class="card-header-row">
+              <div><h2 class="card-title">🏅 Achievement Badges (${unlockedCount}/${BADGE_DEFS.length})</h2><p class="card-subtitle">One-time trophies awarding Bonus Gold.</p></div>
+              <div style="display:flex;gap:6px;">
+                <button class="filter-pill ${trophyPlayer === 'p1' ? 'active' : ''}" onclick="setTrophyPlayer('p1')">${renderMiniPlayerAvatar(p1)} ${escapeHtml(p1.name)}</button>
+                <button class="filter-pill ${trophyPlayer === 'p2' ? 'active' : ''}" onclick="setTrophyPlayer('p2')">${renderMiniPlayerAvatar(p2)} ${escapeHtml(p2.name)}</button>
+              </div>
+            </div>
+            <div class="badge-grid">${badgesHtml}</div>
+          </div>
+          <div class="section-card">
+            <div class="card-header-row"><div><h2 class="card-title">📜 Recent Activity &amp; Undo</h2><p class="card-subtitle">Tap Undo to reverse accidental taps.</p></div></div>
+            <div class="log-list">${logHtml}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    window.setTrophyPlayer = function(pid) { trophyPlayer = pid; renderTrophyRoom(); };
+
+    function renderSettings() {
+      const p1 = state.players.p1;
+      const p2 = state.players.p2;
+      const cutoffVal = `${String(state.settings.stealCutoffHour).padStart(2, '0')}:${String(state.settings.stealCutoffMinute || 0).padStart(2, '0')}`;
+
+      const renderPlayerEdit = (pid, p) => `
+        <div class="form-field" style="margin-bottom:10px;">
+          <label>${pid === 'p1' ? 'Player 1 Name' : 'Player 2 Name'}</label>
+          <input type="text" value="${escapeHtml(p.name)}" onchange="updatePlayerName('${pid}', this.value)" />
+        </div>
+        <div class="form-field" style="margin-bottom:16px;">
+          <label>Base Avatar</label>
+          <div class="avatar-picker">
+            ${AVATARS.map(av => {
+              const preview = av === 'svg:peanut' ? buildCharacterSvg('peanut', p.wardrobe?.equipped)
+                : av === 'svg:butter' ? buildCharacterSvg('butter', p.wardrobe?.equipped)
+                : escapeHtml(av);
+              return `<button class="avatar-opt ${p.avatar === av ? 'selected' : ''}" onclick="updatePlayerAvatar('${pid}', '${av}')">${preview}</button>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      const renderChoreAdminList = (lk) => state.loadouts[lk].chores.map(c => `
+        <div class="admin-item">
+          <div><strong>${escapeHtml(c.name)}</strong><span class="chore-note"> · ${c.freq} · ${c.xp} XP</span></div>
+          <button class="undo-btn" onclick="deleteChore('${lk}', '${c.id}')">Remove</button>
+        </div>
+      `).join('');
+
+      document.getElementById('view-settings').innerHTML = `
+        <div class="settings-grid">
+          <div class="section-card">
+            <h2 class="card-title" style="margin-bottom:14px;">🌿 Players &amp; Cat Names</h2>
+            ${renderPlayerEdit('p1', p1)}
+            ${renderPlayerEdit('p2', p2)}
+            <div class="form-row" style="margin-top:6px;">
+              ${state.cats.map((cat, idx) => `
+                <div class="form-field">
+                  <label>🐾 Cat ${idx + 1} Name</label>
+                  <input type="text" value="${escapeHtml(cat.name)}" onchange="updateCatName('${cat.id}', this.value)" />
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="section-card">
+            <h2 class="card-title" style="margin-bottom:10px;">⚙️ Rules &amp; Rotation Controls</h2>
+            <div class="toggle-row">
+              <div><strong>Steal-a-Chore Cutoff Time</strong><div class="chore-note">Incomplete dailies become stealable after this time.</div></div>
+              <input type="time" value="${cutoffVal}" onchange="updateStealCutoff(this.value)" />
+            </div>
+            <div class="toggle-row">
+              <div><strong>5-Day Streak Milestone Bonus</strong><div class="chore-note">Award +50 bonus XP &amp; Gold on hitting a 5-day streak.</div></div>
+              <input type="checkbox" ${state.settings.fiveDayMilestoneBonus ? 'checked' : ''} onchange="toggleFiveDayBonus(this.checked)" style="width:24px;height:24px;" />
+            </div>
+            <div class="toggle-row">
+              <div><strong>Bi-Weekly Bed Sheets Week</strong><div class="chore-note">Currently: <strong>${state.settings.biWeeklyActive ? 'Active (Shown)' : 'Off Week (Hidden)'}</strong></div></div>
+              <button class="secondary-btn" onclick="toggleBiWeekly()">Toggle</button>
+            </div>
+            <div class="toggle-row">
+              <div><strong>Manual Loadout Swap</strong><div class="chore-note">${escapeHtml(p1.name)} has Loadout ${state.rotation.p1Loadout} · ${escapeHtml(p2.name)} has Loadout ${state.rotation.p1Loadout === 'A' ? 'B' : 'A'}</div></div>
+              <button class="primary-btn" onclick="manualSwapLoadouts()">🔄 Swap Now</button>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+              <button class="secondary-btn" onclick="exportBackup()">⬇️ Export JSON</button>
+              <button class="secondary-btn" onclick="openImportModal()">⬆️ Import JSON</button>
+              <button class="danger-btn" onclick="confirmResetAll()">Reset All Data</button>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <h2 class="card-title" style="margin-bottom:10px;">📋 Manage Loadout Chores</h2>
+            <div class="form-row">
+              <input id="newChoreName" placeholder="New chore name..." style="flex:2;min-width:160px;" />
+              <input id="newChoreXp" type="number" value="20" min="5" max="500" style="width:82px;" />
+            </div>
+            <div class="form-row">
+              <select id="newChoreLoadout"><option value="A">Loadout A (Kitchen &amp; Floors)</option><option value="B">Loadout B (Cats, Bath &amp; Fabrics)</option></select>
+              <select id="newChoreFreq"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="biweekly">Bi-Weekly</option></select>
+              <button class="primary-btn" onclick="addCustomChore()">+ Add</button>
+            </div>
+            <div style="margin-top:14px;font-weight:800;font-size:13px;color:var(--text-secondary);">Loadout A (${state.loadouts.A.chores.length})</div>
+            <div class="admin-list">${renderChoreAdminList('A')}</div>
+            <div style="margin-top:14px;font-weight:800;font-size:13px;color:var(--text-secondary);">Loadout B (${state.loadouts.B.chores.length})</div>
+            <div class="admin-list">${renderChoreAdminList('B')}</div>
+          </div>
+
+          <div class="section-card">
+            <h2 class="card-title" style="margin-bottom:10px;">✨ Optional Chore Pool &amp; Custom Prizes</h2>
+            <div class="admin-list" style="max-height:210px;margin-bottom:16px;">
+              ${OPTIONAL_CHORE_POOL.map(opt => `
+                <div class="admin-item">
+                  <div><strong>${escapeHtml(opt.name)}</strong><span class="chore-note"> · ${opt.freq} · ${opt.xp} XP</span></div>
+                  <div style="display:flex;gap:4px;">
+                    <button class="undo-btn" onclick="addPoolChore('${opt.id}', 'A')">+ A</button>
+                    <button class="undo-btn" onclick="addPoolChore('${opt.id}', 'B')">+ B</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+            <h3 style="margin:0 0 8px;font-size:15px;font-weight:800;">Add Custom Prize</h3>
+            <div class="form-row">
+              <input id="newPrizeName" placeholder="Reward name..." style="flex:2;min-width:150px;" />
+              <input id="newPrizeCost" type="number" value="250" min="25" max="10000" style="width:92px;" />
+            </div>
+            <div class="form-row">
+              <input id="newPrizeDesc" placeholder="Short description..." style="flex:2;min-width:150px;" />
+              <select id="newPrizeTier"><option value="Tier 1">Tier 1</option><option value="Tier 2">Tier 2</option><option value="Tier 3">Tier 3</option><option value="Co-op">Co-op</option></select>
+              <button class="primary-btn" onclick="addCustomPrize()">+ Prize</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    window.updatePlayerName = function(pid, val) { const clean = val.trim(); if (!clean) return; state.players[pid].name = clean; saveState(); renderAll(); };
+    window.updatePlayerAvatar = function(pid, av) { state.players[pid].avatar = av; saveState(); renderAll(); };
+    window.updateCatName = function(catId, val) { const clean = val.trim(); if (!clean) return; const cat = state.cats.find(c => c.id === catId); if (cat) cat.name = clean; saveState(); renderAll(); };
+    window.updateStealCutoff = function(timeStr) { if (!timeStr) return; const [h, m] = timeStr.split(':').map(Number); state.settings.stealCutoffHour = isNaN(h) ? 21 : h; state.settings.stealCutoffMinute = isNaN(m) ? 0 : m; saveState(); renderAll(); showToast(`⏰ Steal-a-Chore cutoff set to ${formatCutoffTime()}`); };
+    window.toggleFiveDayBonus = function(checked) { state.settings.fiveDayMilestoneBonus = checked; saveState(); };
+    window.toggleBiWeekly = function() { state.settings.biWeeklyActive = !state.settings.biWeeklyActive; saveState(); renderAll(); showToast(`🛏️ Bi-weekly bed sheets: ${state.settings.biWeeklyActive ? 'Active this week' : 'Off week'}`); };
+    window.manualSwapLoadouts = function() { state.rotation.p1Loadout = state.rotation.p1Loadout === 'A' ? 'B' : 'A'; pushLog(`🔄 Loadouts manually swapped`, null, null); showToast(`🔄 Swapped! ${state.players.p1.name} now has Loadout ${state.rotation.p1Loadout}.`, 'success'); saveState(); renderAll(); };
+    window.addCustomChore = function() {
+      const name = document.getElementById('newChoreName').value.trim();
+      const xp = parseInt(document.getElementById('newChoreXp').value, 10) || 20;
+      const lk = document.getElementById('newChoreLoadout').value;
+      const freq = document.getElementById('newChoreFreq').value;
+      if (!name) return;
+      state.loadouts[lk].chores.push({ id: 'custom_' + Date.now(), name, freq, xp, note: 'Custom chore', done: false, doneBy: null });
+      saveState(); renderAll(); showToast(`🌿 Added "${name}" to Loadout ${lk}`);
+    };
+    window.addPoolChore = function(optId, lk) {
+      const opt = OPTIONAL_CHORE_POOL.find(o => o.id === optId); if (!opt) return;
+      if (state.loadouts[lk].chores.some(c => c.name === opt.name)) { showToast(`"${opt.name}" is already in Loadout ${lk}.`); return; }
+      state.loadouts[lk].chores.push({ id: opt.id + '_' + Date.now(), name: opt.name, freq: opt.freq, xp: opt.xp, note: '', done: false, doneBy: null });
+      saveState(); renderAll(); showToast(`✨ Added "${opt.name}" to Loadout ${lk}`);
+    };
+    window.deleteChore = function(lk, choreId) { state.loadouts[lk].chores = state.loadouts[lk].chores.filter(c => c.id !== choreId); saveState(); renderAll(); };
+    window.addCustomPrize = function() {
+      const name = document.getElementById('newPrizeName').value.trim();
+      const cost = parseInt(document.getElementById('newPrizeCost').value, 10) || 200;
+      const desc = document.getElementById('newPrizeDesc').value.trim() || 'Custom household reward';
+      const tier = document.getElementById('newPrizeTier').value;
+      if (!name) return;
+      state.prizes.push({ id: 'pr_custom_' + Date.now(), tier, name, cost, desc, isCoop: tier === 'Co-op' });
+      saveState(); renderAll(); showToast(`✨ Added prize "${name}"`);
+    };
+    window.exportBackup = function() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = `woodland-quest-backup-${getTodayKey()}.json`; a.click();
+      URL.revokeObjectURL(url); showToast('⬇️ Backup JSON downloaded!');
+    };
+    window.openImportModal = function() {
+      openModal(`
+        <h3 class="modal-title">⬆️ Import JSON Backup</h3>
+        <textarea id="importJsonArea" rows="6" placeholder='{"players": ...}'></textarea>
+        <div class="modal-actions"><button class="secondary-btn" onclick="closeModal()">Cancel</button><button class="primary-btn" onclick="confirmImportJson()">Restore Backup</button></div>
+      `);
+    };
+    window.confirmImportJson = function() {
+      try {
+        const parsed = JSON.parse(document.getElementById('importJsonArea').value);
+        if (!parsed.players || !parsed.loadouts) throw new Error('Invalid');
+        state = Object.assign(createDefaultState(), parsed);
+        ['p1', 'p2'].forEach(pid => { if (!state.players[pid].wardrobe) state.players[pid].wardrobe = defaultWardrobe(); });
+        saveState(); applyTheme(); renderAll(); closeModal(); showToast('✅ Backup restored!', 'success');
+      } catch (e) { showToast('❌ Invalid JSON backup.'); }
+    };
+    window.confirmResetAll = function() {
+      openModal(`
+        <h3 class="modal-title">⚠️ Reset All Dashboard Data?</h3>
+        <p style="margin:0;color:var(--text-secondary);">Clears all XP, Gold, streaks, wardrobe, badges, and custom chores back to defaults.</p>
+        <div class="modal-actions"><button class="secondary-btn" onclick="closeModal()">Cancel</button><button class="danger-btn" onclick="executeResetAll()">Yes, Reset Everything</button></div>
+      `);
+    };
+    window.executeResetAll = function() { state = createDefaultState(); saveState(); applyTheme(); renderAll(); closeModal(); showToast('Dashboard reset.'); };
+
+    function switchTab(tabName) {
+      currentTab = tabName;
+      document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabName));
+      document.querySelectorAll('.view-panel').forEach(panel => panel.classList.toggle('active', panel.id === `view-${tabName}`));
+      renderActiveView();
+    }
+
+    function renderActiveView() {
+      if (currentTab === 'quests') renderQuestBoard();
+      else if (currentTab === 'journey') renderJourneyMap();
+      else if (currentTab === 'wardrobe') renderWardrobe();
+      else if (currentTab === 'bounties') renderBountyBoard();
+      else if (currentTab === 'shop') renderPrizeShop();
+      else if (currentTab === 'trophies') renderTrophyRoom();
+      else if (currentTab === 'settings') renderSettings();
+    }
+
+    function renderAll() { renderHeader(); renderActiveView(); }
+    function applyTheme() { document.documentElement.setAttribute('data-theme', state.theme || 'light'); document.getElementById('themeToggleBtn').textContent = state.theme === 'dark' ? '☀️' : '🌙'; }
+    function openModal(html) { document.getElementById('modalBox').innerHTML = html; document.getElementById('modalBackdrop').classList.add('open'); }
+    window.closeModal = function() { document.getElementById('modalBackdrop').classList.remove('open'); };
+
+    function showToast(msg, variant = '') {
+      const stack = document.getElementById('toastStack');
+      const el = document.createElement('div');
+      el.className = `toast ${variant}`;
+      el.textContent = msg;
+      stack.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateY(8px)'; el.style.transition = 'opacity 0.25s ease, transform 0.25s ease'; setTimeout(() => el.remove(), 260); }, 3400);
+    }
+
+    document.getElementById('navTabs').addEventListener('click', (e) => { const btn = e.target.closest('.nav-tab'); if (btn) switchTab(btn.dataset.tab); });
+    document.getElementById('quickSwapBtn').addEventListener('click', () => manualSwapLoadouts());
+    document.getElementById('themeToggleBtn').addEventListener('click', () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; applyTheme(); saveState(); renderActiveView(); });
+    document.getElementById('modalBackdrop').addEventListener('click', (e) => { if (e.target.id === 'modalBackdrop') closeModal(); });
+
+    window.switchTab = switchTab;
+    window.petCat = petCat;
+    window.completeLoadoutChore = completeLoadoutChore;
+    window.claimBossBattle = claimBossBattle;
+    window.claimSideQuest = claimSideQuest;
+    window.activateStreakShield = activateStreakShield;
+    window.triggerPrestige = triggerPrestige;
+    window.openRedeemModal = openRedeemModal;
+
+    checkScheduledResets();
+    applyTheme();
+    renderAll();
+
+    setInterval(() => {
+      const prevSteal = isStealWindowOpen();
+      checkScheduledResets();
+      const clockEl = document.getElementById('liveClock');
+      if (clockEl) clockEl.textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      if (isStealWindowOpen() !== prevSteal && currentTab === 'quests') renderQuestBoard();
+    }, 30000);
+  </script>
+</body>
+</html>
