@@ -1822,9 +1822,62 @@
       }
     }
 
+    function uncompleteLoadoutChore(loadoutKey, choreId) {
+      const chore = state.loadouts[loadoutKey]?.chores.find(c => c.id === choreId);
+      if (!chore) return;
+
+      const isRepeat = Boolean(chore.repeatableMax);
+      if (isRepeat && (!chore.repeatCount || chore.repeatCount <= 0)) return;
+      if (!isRepeat && !chore.done) return;
+
+      // Pop last award record (or fall back to base xp & doneBy)
+      let award = null;
+      if (Array.isArray(chore.awardHistory) && chore.awardHistory.length > 0) {
+        award = chore.awardHistory.pop();
+      } else {
+        const fallbackPid = chore.doneBy || (state.rotation.p1Loadout === loadoutKey ? 'p1' : 'p2');
+        award = { playerId: fallbackPid, xp: chore.xp, gold: chore.xp };
+      }
+
+      if (isRepeat) {
+        chore.repeatCount = Math.max(0, (chore.repeatCount || 1) - 1);
+        chore.done = chore.repeatCount >= chore.repeatableMax;
+        if (chore.repeatCount === 0) chore.doneBy = null;
+      } else {
+        chore.done = false;
+        chore.doneBy = null;
+      }
+
+      const p = state.players[award.playerId];
+      if (p) {
+        p.lifetimeXp = Math.max(0, p.lifetimeXp - award.xp);
+        p.cycleXp = Math.max(0, p.cycleXp - award.xp);
+        p.gold = Math.max(0, p.gold - award.gold);
+        p.level = getLevelInfo(p.cycleXp).current.level;
+        state.guildBank = Math.max(0, state.guildBank - award.xp);
+        if (chore.id === 'b_litter') p.stats.litterCount = Math.max(0, p.stats.litterCount - 1);
+      }
+
+      // Remove matching most-recent activity log entry so Undo isn't duplicated
+      const logIdx = state.activityLog.findIndex(
+        l => l.undoData && l.undoData.type === 'loadout_chore' && l.undoData.choreId === choreId && l.undoData.loadoutKey === loadoutKey
+      );
+      if (logIdx !== -1) state.activityLog.splice(logIdx, 1);
+
+      showToast(`↩️ Unchecked "${chore.name}" — refunded ${award.xp} XP · ${award.gold}g`);
+      saveState();
+      renderAll();
+    }
+
     function completeLoadoutChore(loadoutKey, choreId, actingPlayerId, mode = 'normal') {
       const chore = state.loadouts[loadoutKey].chores.find(c => c.id === choreId);
       if (!chore) return;
+
+      // Tapping an already-completed chore's checkbox unchecks it cleanly
+      if (mode === 'normal' && chore.done) {
+        uncompleteLoadoutChore(loadoutKey, choreId);
+        return;
+      }
 
       const ownerId = state.rotation.p1Loadout === loadoutKey ? 'p1' : 'p2';
       const actor = state.players[actingPlayerId];
@@ -1844,6 +1897,9 @@
       const mult = chore.freq === 'daily' ? getStreakInfo(actor.streak).mult : 1.0;
       const earnedXp = Math.round(chore.xp * mult);
       const earnedGold = earnedXp;
+
+      if (!Array.isArray(chore.awardHistory)) chore.awardHistory = [];
+      chore.awardHistory.push({ playerId: actingPlayerId, xp: earnedXp, gold: earnedGold });
 
       awardXpAndGold(actingPlayerId, earnedXp, earnedGold, true);
 
@@ -1877,6 +1933,27 @@
       if (chore.freq === 'daily') checkDailyCompletionAndSync(ownerId);
       evaluateBadges(actingPlayerId);
 
+      saveState();
+      renderAll();
+    }
+
+    function undoBossBattle(bossId) {
+      const boss = state.bossBattles.find(b => b.id === bossId);
+      if (!boss || !boss.doneThisMonth) return;
+      const pid = boss.lastDoneBy;
+      const p = pid ? state.players[pid] : null;
+      if (p) {
+        p.lifetimeXp = Math.max(0, p.lifetimeXp - boss.xp);
+        p.cycleXp = Math.max(0, p.cycleXp - boss.xp);
+        p.gold = Math.max(0, p.gold - boss.xp);
+        p.level = getLevelInfo(p.cycleXp).current.level;
+        p.stats.bossesThisMonth = Math.max(0, p.stats.bossesThisMonth - 1);
+        state.guildBank = Math.max(0, state.guildBank - boss.xp);
+      }
+      boss.doneThisMonth = false;
+      const logIdx = state.activityLog.findIndex(l => l.undoData && l.undoData.type === 'boss' && l.undoData.bossId === bossId);
+      if (logIdx !== -1) state.activityLog.splice(logIdx, 1);
+      showToast(`↩️ Unchecked Boss "${boss.name}" — refunded ${boss.xp} XP · ${boss.xp}g`);
       saveState();
       renderAll();
     }
@@ -2574,8 +2651,8 @@
 
           return `
             <div class="chore-item ${c.done ? 'completed' : ''} ${isStealable ? 'stealable' : ''}">
-              <button class="chore-check-btn" onclick="completeLoadoutChore('${lk}', '${c.id}', '${pid}', 'normal')" ${c.done ? 'disabled' : ''} aria-label="Complete ${escapeHtml(c.name)}">${c.done ? '✓' : ''}</button>
-              <div class="chore-info">
+              <button class="chore-check-btn" onclick="completeLoadoutChore('${lk}', '${c.id}', '${pid}', 'normal')" title="${c.done ? 'Tap to uncheck' : 'Tap to complete'}" aria-label="${c.done ? 'Uncheck' : 'Complete'} ${escapeHtml(c.name)}">${c.done ? '✓' : ''}</button>
+              <div class="chore-info" style="cursor:pointer;" onclick="completeLoadoutChore('${lk}', '${c.id}', '${pid}', 'normal')">
                 <div class="chore-title">${escapeHtml(c.name)}</div>
                 <div class="chore-note">
                   ${isRepeat ? `<span class="repeat-pill tabular">${c.repeatCount || 0} / ${c.repeatableMax} this week</span> ` : ''}
@@ -2586,6 +2663,9 @@
               </div>
               <div class="chore-right">
                 <span class="xp-tag tabular">+${displayXp} XP</span>
+                ${isRepeat && (c.repeatCount || 0) > 0 && !c.done ? `
+                  <button class="cover-btn" onclick="uncompleteLoadoutChore('${lk}', '${c.id}')" title="Undo 1 completion">-1</button>
+                ` : ''}
                 ${!c.done && isStealable ? `
                   <button class="steal-btn" onclick="completeLoadoutChore('${lk}', '${c.id}', '${otherId}', 'steal')">🦝 Steal!</button>
                 ` : !c.done ? `
@@ -2653,7 +2733,12 @@
             <div class="chore-title" style="margin-top:8px;">${escapeHtml(b.name)}</div>
             <div class="chore-note" style="margin-top:4px;">${b.lastDone ? `Last cleared: ${b.lastDone} by ${escapeHtml(state.players[b.lastDoneBy]?.name || '')}` : 'Not cleared yet this month'}</div>
           </div>
-          ${b.doneThisMonth ? `<div style="font-weight:800;color:var(--success);font-size:13.5px;">✓ Defeated this month</div>` : `
+          ${b.doneThisMonth ? `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <span style="font-weight:800;color:var(--success);font-size:13.5px;">✓ Defeated this month</span>
+              <button class="undo-btn" onclick="undoBossBattle('${b.id}')">Undo</button>
+            </div>
+          ` : `
             <div class="bounty-actions">
               <button class="claim-btn p1" onclick="claimBossBattle('${b.id}', 'p1')">${renderMiniPlayerAvatar(p1)} ${escapeHtml(p1.name)}</button>
               <button class="claim-btn p2" onclick="claimBossBattle('${b.id}', 'p2')">${renderMiniPlayerAvatar(p2)} ${escapeHtml(p2.name)}</button>
@@ -3048,7 +3133,9 @@
     window.switchTab = switchTab;
     window.petCat = petCat;
     window.completeLoadoutChore = completeLoadoutChore;
+    window.uncompleteLoadoutChore = uncompleteLoadoutChore;
     window.claimBossBattle = claimBossBattle;
+    window.undoBossBattle = undoBossBattle;
     window.claimSideQuest = claimSideQuest;
     window.activateStreakShield = activateStreakShield;
     window.triggerPrestige = triggerPrestige;
