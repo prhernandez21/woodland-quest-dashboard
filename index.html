@@ -828,21 +828,26 @@
     .habit-count-btn { min-width: 40px; min-height: 40px; padding: 0 10px; border-radius: 10px; font-size: 14px; font-weight: 800; background: var(--coop); color: #fff; }
     .habit-count-btn.minus { background: var(--bg-surface-2); border: 1.5px solid var(--border-strong); color: var(--text-primary); }
 
-    /* Calendar & Retroactive Backfill */
-    .cal-layout { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; margin-bottom: 16px; }
-    .cal-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; font-size: 11.5px; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
-    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-    .cal-cell { min-height: 68px; padding: 6px; border-radius: var(--radius-sm); background: var(--bg-elevated); border: 1.5px solid var(--border-subtle); display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; text-align: left; }
-    .cal-cell.empty { background: transparent; border-color: transparent; pointer-events: none; }
+    /* Calendar & Retroactive Backfill (Weekly Review + Multi-Calendar) */
+    .week-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-bottom: 14px; }
+    .cal-cell { min-height: 82px; padding: 9px 8px; border-radius: var(--radius-md); background: var(--bg-elevated); border: 1.5px solid var(--border-subtle); display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; text-align: left; }
     .cal-cell.today { border-color: var(--coop); box-shadow: inset 0 0 0 1px var(--coop); }
     .cal-cell.selected { background: var(--coop-soft); border-color: var(--coop); }
     .cal-cell.future { opacity: 0.45; }
-    .cal-day-num { font-size: 13.5px; font-weight: 800; line-height: 1; }
-    .cal-badges { display: flex; flex-direction: column; gap: 2px; width: 100%; margin-top: 4px; }
-    .cal-mini-pill { font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 6px; width: fit-content; }
+    .cal-dow { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+    .cal-day-num { font-size: 16px; font-weight: 800; line-height: 1.15; }
+    .cal-badges { display: flex; gap: 4px; flex-wrap: wrap; width: 100%; margin-top: 6px; }
+    .cal-mini-pill { font-size: 10.5px; font-weight: 800; padding: 2px 6px; border-radius: 6px; }
     .cal-mini-pill.p1 { background: var(--p1-soft); color: var(--p1); }
     .cal-mini-pill.p2 { background: var(--p2-soft); color: var(--p2); }
-    .gcal-frame { width: 100%; height: 460px; border: 1.5px solid var(--border-subtle); border-radius: var(--radius-md); background: #fff; }
+    .day-editor-split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .gcal-chip-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .gcal-chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border-radius: var(--radius-pill); background: var(--bg-surface-2); border: 1.5px solid var(--border-subtle); font-size: 13px; font-weight: 700; }
+    .gcal-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+    .gcal-remove { width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--bg-surface); color: var(--text-muted); font-size: 13px; font-weight: 800; }
+    .gcal-remove:hover { color: var(--danger); }
+    .gcal-frame { width: 100%; height: 480px; border: 1.5px solid var(--border-subtle); border-radius: var(--radius-md); background: #fff; }
+    @media (max-width: 820px) { .week-strip { grid-template-columns: repeat(4, 1fr); } .day-editor-split { grid-template-columns: 1fr; } }
 
     /* Wardrobe Live Preview Thumbnails */
     .wardrobe-thumb { width: 58px; height: 58px; border-radius: 14px; overflow: hidden; border: 1.5px solid var(--border-subtle); flex-shrink: 0; cursor: pointer; background: var(--bg-surface-2); }
@@ -1685,7 +1690,17 @@
         if (!merged.habits || !merged.habits.p1 || !merged.habits.p2) merged.habits = createDefaultHabits();
         if (!merged.dailyCatPlay) merged.dailyCatPlay = { done: false, doneBy: null, award: null };
         if (!merged.historyByDate) merged.historyByDate = {};
-        if (typeof merged.settings.googleCalendarUrl !== 'string') merged.settings.googleCalendarUrl = '';
+        if (!Array.isArray(merged.settings.googleCalendars)) {
+          merged.settings.googleCalendars = [];
+          if (merged.settings.googleCalendarUrl && merged.settings.googleCalendarUrl.trim()) {
+            merged.settings.googleCalendars.push({
+              id: 'gcal_' + Date.now(),
+              label: 'Household Calendar',
+              rawInput: merged.settings.googleCalendarUrl.trim(),
+              color: '#2A745A'
+            });
+          }
+        }
         if (!merged.settings.googleCalendarMode) merged.settings.googleCalendarMode = 'AGENDA';
 
         return merged;
@@ -3125,37 +3140,84 @@
       renderAll();
     };
 
-    function buildGoogleCalendarEmbedSrc(raw, mode = 'AGENDA') {
-      if (!raw || !raw.trim()) return '';
+    let calendarWeekOffset = 0;
+
+    function extractGoogleCalendarSources(raw) {
+      if (!raw || !raw.trim()) return [];
       let val = raw.trim();
-      // If user pasted full <iframe ... src="..."> snippet, extract src
       const iframeMatch = val.match(/src=["']([^"']+)["']/i);
       if (iframeMatch) val = iframeMatch[1];
 
-      // If user pasted a Google Calendar ID / email (no http)
       if (!/^https?:\/\//i.test(val)) {
-        return `https://calendar.google.com/calendar/embed?src=${encodeURIComponent(val)}&mode=${mode}&showTitle=0&showPrint=0&showCalendars=0`;
+        return [val];
       }
       try {
         const u = new URL(val);
         if (u.hostname.includes('calendar.google.com')) {
-          u.searchParams.set('mode', mode);
-          u.searchParams.set('showPrint', '0');
-          return u.toString();
+          const srcs = u.searchParams.getAll('src').filter(Boolean);
+          if (srcs.length > 0) return srcs;
         }
-        return val;
+        return [val];
       } catch (e) {
-        return val;
+        return [val];
       }
     }
 
-    window.saveGoogleCalendarUrl = function() {
-      const input = document.getElementById('gcalUrlInput');
-      if (!input) return;
-      state.settings.googleCalendarUrl = input.value.trim();
+    function buildCombinedGoogleCalendarSrc(calendars, mode = 'AGENDA') {
+      if (!Array.isArray(calendars) || calendars.length === 0) return '';
+      const params = [];
+      let directExternalUrl = '';
+
+      calendars.forEach(cal => {
+        const sources = extractGoogleCalendarSources(cal.rawInput);
+        sources.forEach(s => {
+          if (/^https?:\/\//i.test(s) && !s.includes('calendar.google.com')) {
+            directExternalUrl = s;
+          } else {
+            params.push(`src=${encodeURIComponent(s)}`);
+            if (cal.color) params.push(`color=${encodeURIComponent(cal.color)}`);
+          }
+        });
+      });
+
+      if (params.length === 0) return directExternalUrl;
+      params.push(`mode=${encodeURIComponent(mode)}`);
+      params.push('showTitle=0');
+      params.push('showPrint=0');
+      params.push('showCalendars=1');
+      return `https://calendar.google.com/calendar/embed?${params.join('&')}`;
+    }
+
+    window.addGoogleCalendarLink = function() {
+      const urlEl = document.getElementById('gcalUrlInput');
+      const labelEl = document.getElementById('gcalLabelInput');
+      const colorEl = document.getElementById('gcalColorInput');
+      if (!urlEl) return;
+      const raw = urlEl.value.trim();
+      if (!raw) {
+        showToast('Paste a Google Calendar link, embed code, or email first!');
+        return;
+      }
+      if (!Array.isArray(state.settings.googleCalendars)) state.settings.googleCalendars = [];
+      const defaultNum = state.settings.googleCalendars.length + 1;
+      const label = (labelEl && labelEl.value.trim()) ? labelEl.value.trim() : `Calendar ${defaultNum}`;
+      const color = (colorEl && colorEl.value) ? colorEl.value : '#2A745A';
+      state.settings.googleCalendars.push({
+        id: 'gcal_' + Date.now(),
+        label,
+        rawInput: raw,
+        color
+      });
       saveState();
       renderCalendar();
-      showToast(state.settings.googleCalendarUrl ? '🗓️ Google Calendar linked!' : 'Google Calendar cleared.', 'success');
+      showToast(`🗓️ Added "${label}" to your Calendar!`, 'success');
+    };
+
+    window.removeGoogleCalendarLink = function(calId) {
+      state.settings.googleCalendars = (state.settings.googleCalendars || []).filter(c => c.id !== calId);
+      saveState();
+      renderCalendar();
+      showToast('Removed calendar link.');
     };
 
     window.setGoogleCalendarMode = function(mode) {
@@ -3164,18 +3226,20 @@
       renderCalendar();
     };
 
-    window.changeCalendarMonth = function(delta) {
-      calendarMonth += delta;
-      if (calendarMonth < 0) { calendarMonth = 11; calendarYear -= 1; }
-      if (calendarMonth > 11) { calendarMonth = 0; calendarYear += 1; }
+    window.changeCalendarWeek = function(delta) {
+      calendarWeekOffset += delta;
+      const today = new Date();
+      const sunday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - today.getDay() + (calendarWeekOffset * 7));
+      const todayKey = getTodayKey(today);
+      // Select Sunday of that week (or Today if returning to current week)
+      const targetKey = calendarWeekOffset === 0 ? todayKey : getTodayKey(sunday);
+      if (targetKey <= todayKey) selectedDateKey = targetKey;
       renderCalendar();
     };
 
     window.jumpCalendarToday = function() {
-      const now = new Date();
-      calendarYear = now.getFullYear();
-      calendarMonth = now.getMonth();
-      selectedDateKey = getTodayKey(now);
+      calendarWeekOffset = 0;
+      selectedDateKey = getTodayKey();
       renderCalendar();
     };
 
@@ -3185,20 +3249,21 @@
     };
 
     function renderCalendar() {
-      const todayKey = getTodayKey();
+      const today = new Date();
+      const todayKey = getTodayKey(today);
       const p1 = state.players.p1;
       const p2 = state.players.p2;
-      const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-      const firstDay = new Date(calendarYear, calendarMonth, 1).getDay();
-      const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+      const dowNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-      let cellsHtml = '';
-      for (let i = 0; i < firstDay; i++) {
-        cellsHtml += `<div class="cal-cell empty"></div>`;
-      }
+      // Build the 7-day strip (Sun -> Sat) for the selected week
+      const weekStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - today.getDay() + (calendarWeekOffset * 7));
+      const weekEnd = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6);
+      const rangeLabel = `${weekStart.toLocaleDateString([], { month: 'short', day: 'numeric' })} – ${weekEnd.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}`;
 
-      for (let d = 1; d <= daysInMonth; d++) {
-        const dk = `${calendarYear}-${String(calendarMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      let weekCellsHtml = '';
+      for (let i = 0; i < 7; i++) {
+        const dObj = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i);
+        const dk = getTodayKey(dObj);
         const isToday = dk === todayKey;
         const isFuture = dk > todayKey;
         const isSelected = dk === selectedDateKey;
@@ -3217,15 +3282,18 @@
           }
         }
 
-        cellsHtml += `
+        weekCellsHtml += `
           <button class="cal-cell ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''} ${isFuture ? 'future' : ''}" onclick="${isFuture ? '' : `selectCalendarDate('${dk}')`}" ${isFuture ? 'disabled' : ''}>
-            <span class="cal-day-num tabular">${d}</span>
-            ${!isFuture && (p1Done > 0 || p2Done > 0 || isToday) ? `
+            <div>
+              <div class="cal-dow">${dowNames[i]}${isToday ? ' · Today' : ''}</div>
+              <div class="cal-day-num tabular">${dObj.toLocaleDateString([], { month: 'short', day: 'numeric' })}</div>
+            </div>
+            ${!isFuture ? `
               <div class="cal-badges tabular">
                 <span class="cal-mini-pill p1">${p1Done === p1Total ? '✓' : `${p1Done}/${p1Total}`}</span>
                 <span class="cal-mini-pill p2">${p2Done === p2Total ? '✓' : `${p2Done}/${p2Total}`}</span>
               </div>
-            ` : ''}
+            ` : `<div class="chore-note" style="font-size:11px;">Upcoming</div>`}
           </button>
         `;
       }
@@ -3289,42 +3357,41 @@
         }).join('');
 
         return `
-          <div style="margin-bottom:12px;">
+          <div style="background:var(--bg-surface-2);border-radius:14px;padding:12px;">
             <div class="section-heading"><span class="${pid}-text">${escapeHtml(pl.name)}'s Chores &amp; Habits</span></div>
             <div style="display:flex;flex-direction:column;gap:6px;">${choresHtml}${habitsHtml}</div>
           </div>
         `;
       };
 
-      const gcalSrc = buildGoogleCalendarEmbedSrc(state.settings.googleCalendarUrl, state.settings.googleCalendarMode || 'AGENDA');
+      const gcalList = state.settings.googleCalendars || [];
+      const gcalSrc = buildCombinedGoogleCalendarSrc(gcalList, state.settings.googleCalendarMode || 'AGENDA');
 
       document.getElementById('view-calendar').innerHTML = `
-        <div class="cal-layout">
-          <div class="section-card" style="margin-bottom:0;">
-            <div class="card-header-row">
-              <div>
-                <h2 class="card-title">📅 ${monthNames[calendarMonth]} ${calendarYear}</h2>
-                <p class="card-subtitle">Tap any day to view or retroactively update forgotten tasks &amp; habits.</p>
-              </div>
-              <div style="display:flex;gap:6px;">
-                <button class="secondary-btn" onclick="changeCalendarMonth(-1)" style="min-height:38px;padding:6px 12px;">◀</button>
-                <button class="secondary-btn" onclick="jumpCalendarToday()" style="min-height:38px;padding:6px 12px;">Today</button>
-                <button class="secondary-btn" onclick="changeCalendarMonth(1)" style="min-height:38px;padding:6px 12px;">▶</button>
-              </div>
+        <div class="section-card">
+          <div class="card-header-row">
+            <div>
+              <h2 class="card-title">📅 Weekly Task Review (${rangeLabel})</h2>
+              <p class="card-subtitle">Tap any day this week (or earlier) to check off or undo forgotten tasks &amp; habits.</p>
             </div>
-            <div class="cal-weekdays"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
-            <div class="cal-grid">${cellsHtml}</div>
+            <div style="display:flex;gap:6px;">
+              <button class="secondary-btn" onclick="changeCalendarWeek(-1)" style="min-height:38px;padding:6px 12px;">◀ Prev Week</button>
+              <button class="secondary-btn" onclick="jumpCalendarToday()" style="min-height:38px;padding:6px 12px;">This Week</button>
+              <button class="secondary-btn" onclick="changeCalendarWeek(1)" ${calendarWeekOffset >= 0 ? 'disabled' : ''} style="min-height:38px;padding:6px 12px;">Next ▶</button>
+            </div>
           </div>
 
-          <div class="section-card" style="margin-bottom:0;">
-            <div class="card-header-row">
-              <div>
-                <h2 class="card-title">📝 ${prettyDate}</h2>
-                <p class="card-subtitle">Rotation Day ${(dayData.cycleIndex % 3) + 1} of 3 ${dayData.isToday ? '· Today' : '· Backfill Mode (XP & Gold update automatically)'}</p>
-              </div>
+          <div class="week-strip">${weekCellsHtml}</div>
+
+          <div style="margin-top:6px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+              <strong style="font-size:16px;">📝 ${prettyDate}</strong>
+              <span class="cycle-pill">Rotation Day ${(dayData.cycleIndex % 3) + 1} of 3 ${dayData.isToday ? '· Today' : '· Backfill Mode'}</span>
             </div>
-            ${renderDayPlayerBlock('p1')}
-            ${renderDayPlayerBlock('p2')}
+            <div class="day-editor-split">
+              ${renderDayPlayerBlock('p1')}
+              ${renderDayPlayerBlock('p2')}
+            </div>
           </div>
         </div>
 
@@ -3332,7 +3399,7 @@
           <div class="card-header-row">
             <div>
               <h2 class="card-title">🗓️ Upcoming Household Events (Google Calendar)</h2>
-              <p class="card-subtitle">Link your shared Google Calendar so upcoming appointments, bills &amp; outings show right on your iPad.</p>
+              <p class="card-subtitle">Add multiple Google Calendars (Peanut's, Butter's, Shared, etc.) — they all combine into one live calendar below!</p>
             </div>
             ${gcalSrc ? `
               <div style="display:flex;gap:6px;">
@@ -3342,19 +3409,39 @@
             ` : ''}
           </div>
 
+          ${gcalList.length > 0 ? `
+            <div class="gcal-chip-list">
+              ${gcalList.map(cal => `
+                <span class="gcal-chip">
+                  <span class="gcal-dot" style="background:${escapeHtml(cal.color || '#2A745A')}"></span>
+                  <span>${escapeHtml(cal.label)}</span>
+                  <button class="gcal-remove" onclick="removeGoogleCalendarLink('${cal.id}')" title="Remove calendar">×</button>
+                </span>
+              `).join('')}
+            </div>
+          ` : ''}
+
           <div class="form-row" style="margin-bottom:12px;">
-            <input id="gcalUrlInput" value="${escapeHtml(state.settings.googleCalendarUrl || '')}" placeholder="Paste Google Calendar Embed URL, <iframe> code, or Calendar email/ID..." style="flex:1;min-width:240px;" />
-            <button class="primary-btn" onclick="saveGoogleCalendarUrl()">Save Calendar Link</button>
+            <input id="gcalLabelInput" placeholder="Label (e.g. Peanut, Butter, Shared)" style="flex:1;min-width:150px;" />
+            <input id="gcalUrlInput" placeholder="Paste Google Calendar URL, <iframe>, or Gmail/Calendar ID..." style="flex:2;min-width:220px;" />
+            <select id="gcalColorInput" title="Calendar color">
+              <option value="#2A745A">🌿 Moss Green</option>
+              <option value="#B34D65">🌺 Wildberry Rose</option>
+              <option value="#B87616">🍯 Honey Amber</option>
+              <option value="#2E6495">🌊 Brook Blue</option>
+              <option value="#C85A3F">🍄 Terracotta</option>
+            </select>
+            <button class="primary-btn" onclick="addGoogleCalendarLink()">+ Add Calendar</button>
           </div>
 
           ${gcalSrc ? `
-            <iframe class="gcal-frame" src="${escapeHtml(gcalSrc)}" title="Google Calendar Upcoming Events" loading="lazy"></iframe>
+            <iframe class="gcal-frame" src="${escapeHtml(gcalSrc)}" title="Combined Google Calendar Events" loading="lazy"></iframe>
           ` : `
             <div style="padding:14px;border-radius:12px;background:var(--bg-surface-2);font-size:13.5px;color:var(--text-secondary);line-height:1.55;">
-              <strong>How to connect your Google Calendar (30 seconds):</strong><br/>
-              1. Open <a href="https://calendar.google.com" target="_blank" rel="noopener" style="color:var(--coop);font-weight:700;">calendar.google.com</a> on a computer or iPad browser.<br/>
-              2. Hover over your shared calendar on the left → click <strong>⋮ → Settings and sharing</strong>.<br/>
-              3. Scroll to <strong>Integrate calendar</strong>, copy the <strong>Public URL / Embed code</strong> (or just paste your Calendar ID / Gmail address above), and tap <strong>Save Calendar Link</strong>!
+              <strong>How to connect one or more Google Calendars (30 seconds):</strong><br/>
+              1. Open <a href="https://calendar.google.com" target="_blank" rel="noopener" style="color:var(--coop);font-weight:700;">calendar.google.com</a> → hover over a calendar → click <strong>⋮ → Settings and sharing</strong>.<br/>
+              2. Copy the <strong>Calendar ID</strong> (or your Gmail address / Embed URL), give it a label &amp; color above, and tap <strong>+ Add Calendar</strong>.<br/>
+              3. Repeat to add as many calendars as you want—they will all appear together in one combined calendar!
             </div>
           `}
         </div>
