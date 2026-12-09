@@ -813,6 +813,20 @@
     .cover-btn:hover { border-color: var(--coop); color: var(--coop); }
     .repeat-pill { font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: var(--radius-pill); background: var(--coop-soft); color: var(--coop); }
     .steal-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--danger-soft); border: 1.5px solid var(--danger); color: var(--danger); padding: 10px 16px; border-radius: var(--radius-md); margin-bottom: 14px; font-weight: 700; font-size: 14px; }
+    .takeback-btn { padding: 6px 10px; min-height: 38px; border-radius: var(--radius-sm); background: var(--bg-surface); border: 1.5px solid var(--border-strong); color: var(--text-primary); font-size: 12px; font-weight: 800; white-space: nowrap; }
+    .takeback-btn:hover { border-color: var(--danger); color: var(--danger); }
+    .mode-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: var(--radius-pill); margin-right: 4px; }
+    .mode-pill.covered { background: var(--gold-soft); color: var(--gold); }
+    .mode-pill.stolen { background: var(--danger-soft); color: var(--danger); }
+    .cycle-pill { font-size: 11.5px; font-weight: 800; padding: 3px 9px; border-radius: var(--radius-pill); background: var(--coop-soft); color: var(--coop); }
+    .habit-box { background: var(--bg-surface-2); border: 1.5px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .habit-row { display: flex; align-items: center; gap: 10px; padding: 9px 11px; min-height: 52px; background: var(--bg-elevated); border: 1.5px solid var(--border-subtle); border-radius: var(--radius-sm); }
+    .habit-row.completed { background: var(--bg-surface); opacity: 0.78; }
+    .habit-row.focus { border-color: var(--coop-border); }
+    .habit-check-btn { width: 40px; height: 40px; border-radius: 10px; border: 2px solid var(--border-strong); background: var(--bg-surface); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; flex-shrink: 0; color: transparent; }
+    .habit-row.completed .habit-check-btn { background: var(--coop); border-color: var(--coop); color: #fff; }
+    .habit-count-btn { min-width: 40px; min-height: 40px; padding: 0 10px; border-radius: 10px; font-size: 14px; font-weight: 800; background: var(--coop); color: #fff; }
+    .habit-count-btn.minus { background: var(--bg-surface-2); border: 1.5px solid var(--border-strong); color: var(--text-primary); }
 
     .section-card { background: var(--bg-surface); border: 1.5px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 18px; box-shadow: var(--shadow-sm); margin-bottom: 16px; }
     .card-header-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
@@ -1365,7 +1379,7 @@
     ];
 
     const BADGE_DEFS = [
-      { id: 'scoop_trooper', cat: 'Chore Mastery', icon: '🪣', name: 'Scoop Trooper', desc: 'Clean the litter boxes 15 times', gold: 75, target: 15 },
+      { id: 'scoop_trooper', cat: 'Chore Mastery', icon: '🪣', name: 'Scoop Trooper', desc: 'Clean poop 15 times', gold: 75, target: 15 },
       { id: 'folded_forgiven', cat: 'Chore Mastery', icon: '👕', name: 'Folded & Forgiven', desc: 'Put laundry away within 24h of washing it 5 times', gold: 100, target: 5 },
       { id: 'zero_sink', cat: 'Chore Mastery', icon: '✨', name: 'Zero-Sink Hero', desc: 'Empty the kitchen sink 7 days in a row', gold: 75, target: 7 },
       { id: 'jack_of_all', cat: 'Chore Mastery', icon: '🃏', name: 'Jack of All Chores', desc: 'Complete every daily, weekly, and monthly chore at least once', gold: 150, target: 1 },
@@ -1376,6 +1390,50 @@
       { id: 'dynamic_duo', cat: 'Co-op & Rivalry', icon: '🌿', name: 'Dynamic Duo', desc: 'Both players maintain a 7-day streak at the same time', gold: 125, target: 7, shared: true },
       { id: 'generous_partner', cat: 'Co-op & Rivalry', icon: '🎁', name: 'Generous Partner', desc: 'Gift a Prize Shop reward or cover a chore voluntarily', gold: 100, target: 1 }
     ];
+
+    // 6 Rotating Daily Chores (3-day cycle: 4 for Peanut/Wife, 2 evening-friendly for Butter/Husband)
+    const DAILY_CHORE_CATALOG = {
+      d_poop:     { id: 'd_poop',     name: 'Clean poop',            xp: 20, note: '' },
+      d_table:    { id: 'd_table',    name: 'Clean up table',        xp: 10, note: '' },
+      d_sink:     { id: 'd_sink',     name: 'Empty kitchen sink',    xp: 15, note: 'Core kitchen reset' },
+      d_trash:    { id: 'd_trash',    name: 'Take the trash out',    xp: 15, note: '' },
+      d_counters: { id: 'd_counters', name: 'Wipe counters & stove', xp: 10, note: '' },
+      d_tidy:     { id: 'd_tidy',     name: '10-minute tidy',        xp: 10, note: '' }
+    };
+
+    const DAILY_ROTATION_CYCLE = [
+      // Day 1
+      { p1: ['d_sink', 'd_trash', 'd_counters', 'd_tidy'], p2: ['d_poop', 'd_table'] },
+      // Day 2
+      { p1: ['d_poop', 'd_sink', 'd_table', 'd_counters'], p2: ['d_trash', 'd_tidy'] },
+      // Day 3
+      { p1: ['d_poop', 'd_trash', 'd_table', 'd_tidy'],    p2: ['d_sink', 'd_counters'] }
+    ];
+
+    function createDefaultDailyChoreStates() {
+      const map = {};
+      Object.keys(DAILY_CHORE_CATALOG).forEach(id => {
+        map[id] = { done: false, doneBy: null, doneMode: null, awardHistory: [] };
+      });
+      return map;
+    }
+
+    function createDefaultHabits() {
+      return {
+        p1: [
+          { id: 'h_teeth', name: 'Brush teeth', xp: 1, done: false },
+          { id: 'h_shower', name: 'Shower', xp: 1, done: false },
+          { id: 'h_ready', name: 'Get ready for the day', xp: 1, done: false },
+          { id: 'h_coursera', name: 'Complete a Coursera module', xp: 10, repeatable: true, count: 0, isFocus: true }
+        ],
+        p2: [
+          { id: 'h_teeth', name: 'Brush teeth', xp: 1, done: false },
+          { id: 'h_shower', name: 'Shower', xp: 1, done: false },
+          { id: 'h_ready', name: 'Get ready for the day', xp: 1, done: false },
+          { id: 'h_work', name: 'Go to work', xp: 10, done: false, isFocus: true }
+        ]
+      };
+    }
 
     function defaultWardrobe() {
       return {
@@ -1412,9 +1470,12 @@
 
       return {
         theme: 'light',
+        migratedV3: true,
         settings: {
           stealCutoffHour: 21,
-          stealCutoffMinute: 0,
+          stealCutoffMinute: 30,
+          coverMultiplier: 1.25,
+          stealMultiplier: 1.5,
           fiveDayMilestoneBonus: true,
           biWeeklyActive: true
         },
@@ -1422,8 +1483,12 @@
           { id: 'cat1', name: 'Cat 1', svgKey: 'cat1', petsToday: 0, totalPets: 0 },
           { id: 'cat2', name: 'Cat 2', svgKey: 'cat2', petsToday: 0, totalPets: 0 }
         ],
+        dailyCatPlay: { done: false, doneBy: null, award: null },
+        dailyChores: createDefaultDailyChoreStates(),
+        habits: createDefaultHabits(),
         rotation: {
           p1Loadout: 'A',
+          dailyCycleIndex: 0,
           lastDailyReset: today,
           lastWeeklyReset: week,
           lastMonthlyReset: month,
@@ -1484,9 +1549,6 @@
           A: {
             name: 'Kitchen & Floors',
             chores: [
-              { id: 'a_sink', name: 'Empty kitchen sink / load dishes', freq: 'daily', xp: 15, note: 'Core kitchen reset', done: false, doneBy: null },
-              { id: 'a_trash', name: 'Take the trash out', freq: 'daily', xp: 15, note: '', done: false, doneBy: null },
-              { id: 'a_counters', name: 'Wipe kitchen counters & stovetop', freq: 'daily', xp: 10, note: '', done: false, doneBy: null },
               { id: 'a_vacuum', name: 'Vacuum apartment', freq: 'weekly', xp: 50, note: '', done: false, doneBy: null },
               { id: 'a_dishwasher', name: 'Run & unload dishwasher', freq: 'weekly', xp: 30, note: 'Claimable up to 3× per week', repeatableMax: 3, repeatCount: 0, done: false, doneBy: null },
               { id: 'a_mop', name: 'Mop hard floors', freq: 'weekly', xp: 40, note: 'Kitchen, bathroom, entryway', done: false, doneBy: null },
@@ -1496,10 +1558,6 @@
           B: {
             name: 'Cats, Bath & Fabrics',
             chores: [
-              { id: 'b_litter', name: 'Clean litter boxes', freq: 'daily', xp: 20, note: '', done: false, doneBy: null },
-              { id: 'b_play_cats', name: 'Play with the cats (10 min)', freq: 'daily', xp: 10, note: 'Wand toys, laser, or zoomies time 🐾', done: false, doneBy: null },
-              { id: 'b_table', name: 'Clean up table', freq: 'daily', xp: 10, note: '', done: false, doneBy: null },
-              { id: 'b_pet_bowls', name: 'Wash pet bowls / 10-min living room tidy', freq: 'daily', xp: 10, note: '', done: false, doneBy: null },
               { id: 'b_laundry_wash', name: 'Do laundry (wash + dry)', freq: 'weekly', xp: 40, note: '', done: false, doneBy: null },
               { id: 'b_laundry_put', name: 'Put laundry away', freq: 'weekly', xp: 50, note: 'Priced higher to incentivize finishing', done: false, doneBy: null },
               { id: 'b_bathroom', name: 'Clean toilets, sinks & mirrors', freq: 'weekly', xp: 50, note: '', done: false, doneBy: null },
@@ -1562,12 +1620,39 @@
         const parsed = JSON.parse(raw);
         const def = createDefaultState();
         const merged = Object.assign(def, parsed);
-        // Ensure backward compatibility for wardrobe field
+        merged.settings = Object.assign(def.settings, parsed.settings || {});
+        merged.rotation = Object.assign(def.rotation, parsed.rotation || {});
+
         ['p1', 'p2'].forEach(pid => {
-          if (!merged.players[pid].wardrobe) {
-            merged.players[pid].wardrobe = defaultWardrobe();
-          }
+          if (!merged.players[pid].wardrobe) merged.players[pid].wardrobe = defaultWardrobe();
         });
+
+        // Seamless one-time migration to 3-day daily rotation, 9:30 PM cutoff, Cover/Steal multipliers & Habits
+        if (!parsed.migratedV3) {
+          merged.migratedV3 = true;
+          if (merged.settings.stealCutoffHour === 21 && (merged.settings.stealCutoffMinute || 0) === 0) {
+            merged.settings.stealCutoffMinute = 30;
+          }
+          if (typeof merged.settings.coverMultiplier !== 'number') merged.settings.coverMultiplier = 1.25;
+          if (typeof merged.settings.stealMultiplier !== 'number') merged.settings.stealMultiplier = 1.5;
+          if (typeof merged.rotation.dailyCycleIndex !== 'number') merged.rotation.dailyCycleIndex = 0;
+
+          // Remove legacy hardcoded dailies from Loadout A & B so they don't duplicate the 3-day rotating dailies
+          const legacyDailyIds = new Set(['a_sink', 'a_trash', 'a_counters', 'b_litter', 'b_play_cats', 'b_table', 'b_pet_bowls']);
+          ['A', 'B'].forEach(lk => {
+            if (merged.loadouts[lk]?.chores) {
+              merged.loadouts[lk].chores = merged.loadouts[lk].chores.filter(c => !legacyDailyIds.has(c.id));
+            }
+          });
+        }
+
+        if (!merged.dailyChores) merged.dailyChores = createDefaultDailyChoreStates();
+        Object.keys(DAILY_CHORE_CATALOG).forEach(id => {
+          if (!merged.dailyChores[id]) merged.dailyChores[id] = { done: false, doneBy: null, doneMode: null, awardHistory: [] };
+        });
+        if (!merged.habits || !merged.habits.p1 || !merged.habits.p2) merged.habits = createDefaultHabits();
+        if (!merged.dailyCatPlay) merged.dailyCatPlay = { done: false, doneBy: null, award: null };
+
         return merged;
       } catch (e) {
         return createDefaultState();
@@ -1619,12 +1704,29 @@
       return `${h12}:${m} ${ampm}`;
     }
 
+    // Returns today's rotating daily chores for a player (from the 3-day cycle)
+    function getPlayerRotatingDailies(playerId) {
+      const idx = (state.rotation.dailyCycleIndex || 0) % DAILY_ROTATION_CYCLE.length;
+      const ids = DAILY_ROTATION_CYCLE[idx][playerId] || [];
+      return ids.map(id => {
+        const def = DAILY_CHORE_CATALOG[id];
+        const st = state.dailyChores[id] || { done: false, doneBy: null, doneMode: null, awardHistory: [] };
+        return Object.assign({}, def, st, { isRotatingDaily: true });
+      });
+    }
+
     function getVisibleChores(loadoutKey) {
       const all = state.loadouts[loadoutKey].chores;
       return {
-        daily: all.filter(c => c.freq === 'daily'),
+        customDaily: all.filter(c => c.freq === 'daily'),
         weekly: all.filter(c => c.freq === 'weekly' || (c.freq === 'biweekly' && state.settings.biWeeklyActive))
       };
+    }
+
+    function getAllPlayerDailies(playerId) {
+      const rotating = getPlayerRotatingDailies(playerId);
+      const custom = getVisibleChores(getPlayerLoadoutKey(playerId)).customDaily;
+      return [...rotating, ...custom];
     }
 
     function checkScheduledResets() {
@@ -1648,12 +1750,27 @@
           p.petsToday = 0;
         });
         if (state.cats) state.cats.forEach(c => { c.petsToday = 0; });
+
+        // Advance 3-day daily chore rotation & reset daily chores
+        state.rotation.dailyCycleIndex = ((state.rotation.dailyCycleIndex || 0) + 1) % DAILY_ROTATION_CYCLE.length;
+        state.dailyChores = createDefaultDailyChoreStates();
+        state.dailyCatPlay = { done: false, doneBy: null, award: null };
+
+        // Reset Personal Habits & Focus Quests daily
+        ['p1', 'p2'].forEach(pid => {
+          (state.habits[pid] || []).forEach(h => {
+            h.done = false;
+            if (h.repeatable) h.count = 0;
+          });
+        });
+
         ['A', 'B'].forEach(lk => {
           state.loadouts[lk].chores.forEach(c => {
-            if (c.freq === 'daily') { c.done = false; c.doneBy = null; }
+            if (c.freq === 'daily') { c.done = false; c.doneBy = null; c.doneMode = null; c.awardHistory = []; }
           });
         });
         state.rotation.lastDailyReset = today;
+        pushLog(`🌅 New day! Daily rotation advanced to Day ${state.rotation.dailyCycleIndex + 1} of 3.`, null, null);
         changed = true;
       }
 
@@ -1663,13 +1780,13 @@
         ['A', 'B'].forEach(lk => {
           state.loadouts[lk].chores.forEach(c => {
             if (c.freq === 'weekly' || c.freq === 'biweekly') {
-              c.done = false; c.doneBy = null;
+              c.done = false; c.doneBy = null; c.doneMode = null; c.awardHistory = [];
               if (c.repeatableMax) c.repeatCount = 0;
             }
           });
         });
         state.rotation.lastWeeklyReset = week;
-        pushLog(`🔄 Weekly reset! Loadouts automatically swapped.`, null, null);
+        pushLog(`🔄 Weekly reset! Weekly Loadouts automatically swapped.`, null, null);
         changed = true;
       }
 
@@ -1739,6 +1856,7 @@
       }
 
       const allIds = [
+        ...Object.keys(DAILY_CHORE_CATALOG),
         ...state.loadouts.A.chores.map(c => c.id),
         ...state.loadouts.B.chores.map(c => c.id),
         ...state.bossBattles.map(b => b.id)
@@ -1759,12 +1877,12 @@
 
     function checkDailyCompletionAndSync(ownerPlayerId) {
       const today = getTodayKey();
-      const lk = getPlayerLoadoutKey(ownerPlayerId);
-      const { daily } = getVisibleChores(lk);
-      const allDone = daily.length > 0 && daily.every(c => c.done);
+      const daily = getAllPlayerDailies(ownerPlayerId);
+      // Covered tasks protect the owner's streak; Stolen tasks do NOT protect the owner's streak!
+      const allProtected = daily.length > 0 && daily.every(c => c.done && c.doneMode !== 'steal');
       const p = state.players[ownerPlayerId];
 
-      if (allDone && p.streakIncrementedDate !== today) {
+      if (allProtected && p.streakIncrementedDate !== today) {
         p.streak += 1;
         if (p.streak > p.bestStreak) p.bestStreak = p.streak;
         p.streakIncrementedDate = today;
@@ -1779,9 +1897,13 @@
         }
       }
 
-      const p1Daily = getVisibleChores(getPlayerLoadoutKey('p1')).daily;
-      const p2Daily = getVisibleChores(getPlayerLoadoutKey('p2')).daily;
-      if (p1Daily.length > 0 && p1Daily.every(c => c.done) && p2Daily.length > 0 && p2Daily.every(c => c.done) && state.rotation.coopSyncAwardedDate !== today) {
+      const p1Daily = getAllPlayerDailies('p1');
+      const p2Daily = getAllPlayerDailies('p2');
+      const bothProtected =
+        p1Daily.length > 0 && p1Daily.every(c => c.done && c.doneMode !== 'steal') &&
+        p2Daily.length > 0 && p2Daily.every(c => c.done && c.doneMode !== 'steal');
+
+      if (bothProtected && state.rotation.coopSyncAwardedDate !== today) {
         state.rotation.coopSyncAwardedDate = today;
         state.guildBank += 25;
         showToast(`🌿 Co-op Sync Bonus! Both finished dailies (+25 Guild XP)`, 'success');
@@ -1822,6 +1944,150 @@
       }
     }
 
+    function rollbackStreakIfNeeded(ownerId) {
+      const today = getTodayKey();
+      const p = state.players[ownerId];
+      if (!p || p.streakIncrementedDate !== today) return;
+      const daily = getAllPlayerDailies(ownerId);
+      const allProtected = daily.length > 0 && daily.every(c => c.done && c.doneMode !== 'steal');
+      if (!allProtected) {
+        p.streak = Math.max(0, p.streak - 1);
+        p.streakIncrementedDate = null;
+      }
+      if (state.rotation.coopSyncAwardedDate === today) {
+        const p1Daily = getAllPlayerDailies('p1');
+        const p2Daily = getAllPlayerDailies('p2');
+        const bothProtected =
+          p1Daily.length > 0 && p1Daily.every(c => c.done && c.doneMode !== 'steal') &&
+          p2Daily.length > 0 && p2Daily.every(c => c.done && c.doneMode !== 'steal');
+        if (!bothProtected) {
+          state.rotation.coopSyncAwardedDate = null;
+          state.guildBank = Math.max(0, state.guildBank - 25);
+        }
+      }
+    }
+
+    function applyChoreRewardRollback(award, choreId) {
+      const p = state.players[award.playerId];
+      if (p) {
+        p.lifetimeXp = Math.max(0, p.lifetimeXp - award.xp);
+        p.cycleXp = Math.max(0, p.cycleXp - award.xp);
+        p.gold = Math.max(0, p.gold - award.gold);
+        p.level = getLevelInfo(p.cycleXp).current.level;
+        state.guildBank = Math.max(0, state.guildBank - award.xp);
+
+        if (choreId === 'd_poop' || choreId === 'b_litter') {
+          p.stats.litterCount = Math.max(0, p.stats.litterCount - 1);
+        }
+        if (award.mode === 'steal') {
+          p.stats.stealCount = Math.max(0, p.stats.stealCount - 1);
+        }
+        if (award.mode === 'cover') {
+          p.stats.generousCount = Math.max(0, p.stats.generousCount - 1);
+        }
+        if (award.hadSinkInc) {
+          p.stats.sinkStreak = award.prevSinkStreak ?? Math.max(0, p.stats.sinkStreak - 1);
+          p.stats.lastSinkDate = award.prevSinkDate ?? null;
+        }
+      }
+    }
+
+    function computeChoreAward(baseXp, freq, actor, mode) {
+      if (mode === 'cover') {
+        const mult = Number(state.settings.coverMultiplier) || 1.25;
+        return { xp: Math.round(baseXp * mult), mult, label: `${mult}× Cover` };
+      }
+      if (mode === 'steal') {
+        const mult = Number(state.settings.stealMultiplier) || 1.5;
+        return { xp: Math.round(baseXp * mult), mult, label: `${mult}× Steal` };
+      }
+      const mult = freq === 'daily' ? getStreakInfo(actor.streak).mult : 1.0;
+      return { xp: Math.round(baseXp * mult), mult, label: mult > 1 ? `${mult}×` : '' };
+    }
+
+    // ---- Rotating Daily Chores (3-day cycle) ----
+    function completeDailyChore(choreId, ownerId, actingPlayerId, mode = 'normal') {
+      const def = DAILY_CHORE_CATALOG[choreId];
+      const st = state.dailyChores[choreId];
+      if (!def || !st) return;
+
+      if (mode === 'normal' && st.done) {
+        takeBackDailyChore(choreId, ownerId);
+        return;
+      }
+      if (st.done) return;
+
+      const actor = state.players[actingPlayerId];
+      const today = getTodayKey();
+      const { xp: earnedXp, label: multLabel } = computeChoreAward(def.xp, 'daily', actor, mode);
+      const earnedGold = earnedXp;
+
+      st.done = true;
+      st.doneBy = actingPlayerId;
+      st.doneMode = mode;
+
+      let hadSinkInc = false, prevSinkStreak = actor.stats.sinkStreak, prevSinkDate = actor.stats.lastSinkDate;
+      actor.stats.completedChoreIds[choreId] = true;
+      if (choreId === 'd_poop') actor.stats.litterCount += 1;
+      if (choreId === 'd_sink' && actor.stats.lastSinkDate !== today) {
+        hadSinkInc = true;
+        const yest = new Date(); yest.setDate(yest.getDate() - 1);
+        actor.stats.sinkStreak = (actor.stats.lastSinkDate === getTodayKey(yest)) ? actor.stats.sinkStreak + 1 : 1;
+        actor.stats.lastSinkDate = today;
+      }
+      if (mode === 'steal') actor.stats.stealCount += 1;
+      if (mode === 'cover') actor.stats.generousCount += 1;
+
+      if (!Array.isArray(st.awardHistory)) st.awardHistory = [];
+      st.awardHistory.push({
+        playerId: actingPlayerId, xp: earnedXp, gold: earnedGold, mode,
+        hadSinkInc, prevSinkStreak, prevSinkDate
+      });
+
+      awardXpAndGold(actingPlayerId, earnedXp, earnedGold, true);
+
+      const prefix = mode === 'steal' ? '🦝 STOLE' : mode === 'cover' ? '💛 COVERED' : '🌿';
+      const multNote = multLabel ? ` (${multLabel})` : '';
+      showToast(`${prefix} ${def.name} — ${actor.name} +${earnedXp} XP · +${earnedGold}g${multNote}`);
+      pushLog(
+        `${prefix} ${actor.name} completed "${def.name}" (+${earnedXp} XP / +${earnedGold}g${multNote})`,
+        actingPlayerId,
+        { type: 'daily_chore', choreId, ownerId, playerId: actingPlayerId, xp: earnedXp, gold: earnedGold }
+      );
+
+      checkDailyCompletionAndSync(ownerId);
+      evaluateBadges(actingPlayerId);
+      saveState();
+      renderAll();
+    }
+
+    function takeBackDailyChore(choreId, ownerId) {
+      const def = DAILY_CHORE_CATALOG[choreId];
+      const st = state.dailyChores[choreId];
+      if (!def || !st || !st.done) return;
+
+      const award = (Array.isArray(st.awardHistory) && st.awardHistory.length > 0)
+        ? st.awardHistory.pop()
+        : { playerId: st.doneBy || ownerId, xp: def.xp, gold: def.xp, mode: st.doneMode || 'normal' };
+
+      st.done = false;
+      st.doneBy = null;
+      st.doneMode = null;
+
+      applyChoreRewardRollback(award, choreId);
+      rollbackStreakIfNeeded(ownerId);
+
+      const logIdx = state.activityLog.findIndex(
+        l => l.undoData && l.undoData.type === 'daily_chore' && l.undoData.choreId === choreId
+      );
+      if (logIdx !== -1) state.activityLog.splice(logIdx, 1);
+
+      showToast(`↩️ Took back "${def.name}" — refunded ${award.xp} XP · ${award.gold}g`);
+      saveState();
+      renderAll();
+    }
+
+    // ---- Loadout Chores (Weekly / Bi-Weekly / Custom) ----
     function uncompleteLoadoutChore(loadoutKey, choreId) {
       const chore = state.loadouts[loadoutKey]?.chores.find(c => c.id === choreId);
       if (!chore) return;
@@ -1830,41 +2096,34 @@
       if (isRepeat && (!chore.repeatCount || chore.repeatCount <= 0)) return;
       if (!isRepeat && !chore.done) return;
 
-      // Pop last award record (or fall back to base xp & doneBy)
+      const ownerId = state.rotation.p1Loadout === loadoutKey ? 'p1' : 'p2';
       let award = null;
       if (Array.isArray(chore.awardHistory) && chore.awardHistory.length > 0) {
         award = chore.awardHistory.pop();
       } else {
-        const fallbackPid = chore.doneBy || (state.rotation.p1Loadout === loadoutKey ? 'p1' : 'p2');
-        award = { playerId: fallbackPid, xp: chore.xp, gold: chore.xp };
+        const fallbackPid = chore.doneBy || ownerId;
+        award = { playerId: fallbackPid, xp: chore.xp, gold: chore.xp, mode: chore.doneMode || 'normal' };
       }
 
       if (isRepeat) {
         chore.repeatCount = Math.max(0, (chore.repeatCount || 1) - 1);
         chore.done = chore.repeatCount >= chore.repeatableMax;
-        if (chore.repeatCount === 0) chore.doneBy = null;
+        if (chore.repeatCount === 0) { chore.doneBy = null; chore.doneMode = null; }
       } else {
         chore.done = false;
         chore.doneBy = null;
+        chore.doneMode = null;
       }
 
-      const p = state.players[award.playerId];
-      if (p) {
-        p.lifetimeXp = Math.max(0, p.lifetimeXp - award.xp);
-        p.cycleXp = Math.max(0, p.cycleXp - award.xp);
-        p.gold = Math.max(0, p.gold - award.gold);
-        p.level = getLevelInfo(p.cycleXp).current.level;
-        state.guildBank = Math.max(0, state.guildBank - award.xp);
-        if (chore.id === 'b_litter') p.stats.litterCount = Math.max(0, p.stats.litterCount - 1);
-      }
+      applyChoreRewardRollback(award, choreId);
+      if (chore.freq === 'daily') rollbackStreakIfNeeded(ownerId);
 
-      // Remove matching most-recent activity log entry so Undo isn't duplicated
       const logIdx = state.activityLog.findIndex(
         l => l.undoData && l.undoData.type === 'loadout_chore' && l.undoData.choreId === choreId && l.undoData.loadoutKey === loadoutKey
       );
       if (logIdx !== -1) state.activityLog.splice(logIdx, 1);
 
-      showToast(`↩️ Unchecked "${chore.name}" — refunded ${award.xp} XP · ${award.gold}g`);
+      showToast(`↩️ Took back "${chore.name}" — refunded ${award.xp} XP · ${award.gold}g`);
       saveState();
       renderAll();
     }
@@ -1873,7 +2132,6 @@
       const chore = state.loadouts[loadoutKey].chores.find(c => c.id === choreId);
       if (!chore) return;
 
-      // Tapping an already-completed chore's checkbox unchecks it cleanly
       if (mode === 'normal' && chore.done) {
         uncompleteLoadoutChore(loadoutKey, choreId);
         return;
@@ -1881,30 +2139,29 @@
 
       const ownerId = state.rotation.p1Loadout === loadoutKey ? 'p1' : 'p2';
       const actor = state.players[actingPlayerId];
-      const today = getTodayKey();
 
       if (chore.repeatableMax) {
         if (chore.repeatCount >= chore.repeatableMax) return;
         chore.repeatCount += 1;
         chore.done = chore.repeatCount >= chore.repeatableMax;
         chore.doneBy = actingPlayerId;
+        chore.doneMode = mode;
       } else {
         if (chore.done) return;
         chore.done = true;
         chore.doneBy = actingPlayerId;
+        chore.doneMode = mode;
       }
 
-      const mult = chore.freq === 'daily' ? getStreakInfo(actor.streak).mult : 1.0;
-      const earnedXp = Math.round(chore.xp * mult);
+      const { xp: earnedXp, label: multLabel } = computeChoreAward(chore.xp, chore.freq, actor, mode);
       const earnedGold = earnedXp;
 
       if (!Array.isArray(chore.awardHistory)) chore.awardHistory = [];
-      chore.awardHistory.push({ playerId: actingPlayerId, xp: earnedXp, gold: earnedGold });
+      chore.awardHistory.push({ playerId: actingPlayerId, xp: earnedXp, gold: earnedGold, mode });
 
       awardXpAndGold(actingPlayerId, earnedXp, earnedGold, true);
 
       actor.stats.completedChoreIds[chore.id] = true;
-      if (chore.id === 'b_litter') actor.stats.litterCount += 1;
       if (chore.id === 'b_laundry_wash') actor.stats.lastLaundryWashTs = Date.now();
       if (chore.id === 'b_laundry_put') {
         if (actor.stats.lastLaundryWashTs && (Date.now() - actor.stats.lastLaundryWashTs) <= 24 * 3600 * 1000) {
@@ -1912,16 +2169,11 @@
           actor.stats.lastLaundryWashTs = null;
         }
       }
-      if (chore.id === 'a_sink' && actor.stats.lastSinkDate !== today) {
-        const yest = new Date(); yest.setDate(yest.getDate() - 1);
-        actor.stats.sinkStreak = (actor.stats.lastSinkDate === getTodayKey(yest)) ? actor.stats.sinkStreak + 1 : 1;
-        actor.stats.lastSinkDate = today;
-      }
       if (mode === 'steal') actor.stats.stealCount += 1;
       if (mode === 'cover') actor.stats.generousCount += 1;
 
       const prefix = mode === 'steal' ? '🦝 STOLE' : mode === 'cover' ? '💛 COVERED' : '🌿';
-      const multNote = mult > 1 ? ` (${mult}×)` : '';
+      const multNote = multLabel ? ` (${multLabel})` : '';
       showToast(`${prefix} ${chore.name} — ${actor.name} +${earnedXp} XP · +${earnedGold}g${multNote}`);
 
       pushLog(
@@ -1933,6 +2185,82 @@
       if (chore.freq === 'daily') checkDailyCompletionAndSync(ownerId);
       evaluateBadges(actingPlayerId);
 
+      saveState();
+      renderAll();
+    }
+
+    // ---- Personal Habits & Daily Focus Quests (exempt from streak multipliers & steal/cover) ----
+    function toggleHabit(playerId, habitId, delta = 1) {
+      const list = state.habits[playerId] || [];
+      const h = list.find(item => item.id === habitId);
+      const p = state.players[playerId];
+      if (!h || !p) return;
+
+      if (h.repeatable) {
+        if (delta > 0) {
+          h.count = (h.count || 0) + 1;
+          awardXpAndGold(playerId, h.xp, h.xp, true);
+          showToast(`🎓 ${p.name}: ${h.name} (#${h.count}) +${h.xp} XP · +${h.xp}g`);
+          pushLog(`🎓 ${p.name} completed "${h.name}" (+${h.xp} XP / +${h.xp}g)`, playerId, {
+            type: 'habit', playerId, habitId, xp: h.xp, gold: h.xp, repeatable: true
+          });
+        } else if ((h.count || 0) > 0) {
+          h.count -= 1;
+          p.lifetimeXp = Math.max(0, p.lifetimeXp - h.xp);
+          p.cycleXp = Math.max(0, p.cycleXp - h.xp);
+          p.gold = Math.max(0, p.gold - h.xp);
+          p.level = getLevelInfo(p.cycleXp).current.level;
+          state.guildBank = Math.max(0, state.guildBank - h.xp);
+          showToast(`↩️ Removed 1 "${h.name}" — refunded ${h.xp} XP · ${h.xp}g`);
+        }
+      } else {
+        if (!h.done) {
+          h.done = true;
+          awardXpAndGold(playerId, h.xp, h.xp, true);
+          showToast(`🌱 ${p.name}: ${h.name} (+${h.xp} XP · +${h.xp}g)`);
+          pushLog(`🌱 ${p.name} checked off "${h.name}" (+${h.xp} XP / +${h.xp}g)`, playerId, {
+            type: 'habit', playerId, habitId, xp: h.xp, gold: h.xp, repeatable: false
+          });
+        } else {
+          h.done = false;
+          p.lifetimeXp = Math.max(0, p.lifetimeXp - h.xp);
+          p.cycleXp = Math.max(0, p.cycleXp - h.xp);
+          p.gold = Math.max(0, p.gold - h.xp);
+          p.level = getLevelInfo(p.cycleXp).current.level;
+          state.guildBank = Math.max(0, state.guildBank - h.xp);
+          showToast(`↩️ Unchecked "${h.name}" — refunded ${h.xp} XP · ${h.xp}g`);
+        }
+      }
+      saveState();
+      renderAll();
+    }
+
+    // ---- Daily Cat Play (10 min) in Woodland Cat Nook ----
+    function completeDailyCatPlay(playerId) {
+      if (state.dailyCatPlay.done) return;
+      const p = state.players[playerId];
+      if (!p) return;
+      state.dailyCatPlay = { done: true, doneBy: playerId, award: { playerId, xp: 10, gold: 10 } };
+      awardXpAndGold(playerId, 10, 10, true);
+      showToast(`🧶 ${p.name} played with the cats for 10 min! (+10 XP · +10g)`);
+      pushLog(`🧶 ${p.name} played with the cats (10 min) (+10 XP / +10g)`, playerId, null);
+      saveState();
+      renderAll();
+    }
+
+    function undoDailyCatPlay() {
+      if (!state.dailyCatPlay.done) return;
+      const a = state.dailyCatPlay.award || { playerId: state.dailyCatPlay.doneBy, xp: 10, gold: 10 };
+      const p = a.playerId ? state.players[a.playerId] : null;
+      if (p) {
+        p.lifetimeXp = Math.max(0, p.lifetimeXp - a.xp);
+        p.cycleXp = Math.max(0, p.cycleXp - a.xp);
+        p.gold = Math.max(0, p.gold - a.gold);
+        p.level = getLevelInfo(p.cycleXp).current.level;
+        state.guildBank = Math.max(0, state.guildBank - a.xp);
+      }
+      state.dailyCatPlay = { done: false, doneBy: null, award: null };
+      showToast(`↩️ Unchecked "Play with the cats (10 min)" — refunded ${a.xp} XP · ${a.gold}g`);
       saveState();
       renderAll();
     }
@@ -2205,6 +2533,15 @@
       const u = state.activityLog[idx].undoData;
       if (!u) return;
 
+      if (u.type === 'daily_chore') {
+        takeBackDailyChore(u.choreId, u.ownerId);
+        return;
+      }
+      if (u.type === 'loadout_chore') {
+        uncompleteLoadoutChore(u.loadoutKey, u.choreId);
+        return;
+      }
+
       const p = state.players[u.playerId];
       if (p) {
         p.lifetimeXp = Math.max(0, p.lifetimeXp - u.xp);
@@ -2214,21 +2551,19 @@
         state.guildBank = Math.max(0, state.guildBank - u.xp);
       }
 
-      if (u.type === 'loadout_chore') {
-        const chore = state.loadouts[u.loadoutKey]?.chores.find(c => c.id === u.choreId);
-        if (chore) {
-          if (u.wasRepeatable) {
-            chore.repeatCount = Math.max(0, (chore.repeatCount || 1) - 1);
-            chore.done = chore.repeatCount >= chore.repeatableMax;
-          } else { chore.done = false; chore.doneBy = null; }
-        }
-      } else if (u.type === 'boss') {
+      if (u.type === 'boss') {
         const boss = state.bossBattles.find(b => b.id === u.bossId);
         if (boss) { boss.doneThisMonth = false; if (p) p.stats.bossesThisMonth = Math.max(0, p.stats.bossesThisMonth - 1); }
       } else if (u.type === 'cat_pet') {
         if (p) p.petsToday = Math.max(0, (p.petsToday || 1) - 1);
         const cat = state.cats.find(c => c.id === u.catId);
         if (cat) { cat.petsToday = Math.max(0, (cat.petsToday || 1) - 1); cat.totalPets = Math.max(0, (cat.totalPets || 1) - 1); }
+      } else if (u.type === 'habit') {
+        const h = (state.habits[u.playerId] || []).find(item => item.id === u.habitId);
+        if (h) {
+          if (u.repeatable) h.count = Math.max(0, (h.count || 1) - 1);
+          else h.done = false;
+        }
       }
 
       state.activityLog.splice(idx, 1);
@@ -2596,6 +2931,7 @@
       const p2 = state.players.p2;
       const p1Left = Math.max(0, DAILY_CAT_PET_CAP - (p1.petsToday || 0));
       const p2Left = Math.max(0, DAILY_CAT_PET_CAP - (p2.petsToday || 0));
+      const cp = state.dailyCatPlay || { done: false, doneBy: null };
 
       return `
         <div class="cat-corner">
@@ -2604,8 +2940,8 @@
             <div>
               <div class="cat-corner-title">Woodland Cat Nook</div>
               <div class="cat-corner-sub tabular">
-                Pet the kitties for <strong>+1 XP</strong> each!
-                (${escapeHtml(p1.name)}: ${p1Left}/${DAILY_CAT_PET_CAP} left · ${escapeHtml(p2.name)}: ${p2Left}/${DAILY_CAT_PET_CAP} left today)
+                Pet the orange kitties for <strong>+1 XP</strong>!
+                (${escapeHtml(p1.name)}: ${p1Left}/${DAILY_CAT_PET_CAP} · ${escapeHtml(p2.name)}: ${p2Left}/${DAILY_CAT_PET_CAP} left today)
               </div>
             </div>
           </div>
@@ -2623,6 +2959,21 @@
                 </div>
               </div>
             `).join('')}
+
+            <div class="cat-mini-card" style="border-style:dashed;">
+              <div class="cat-meta" style="min-width:110px;">
+                <span class="cat-name">🧶 Play w/ Cats</span>
+                <span class="cat-pets-count">${cp.done ? `✓ ${escapeHtml(state.players[cp.doneBy]?.name || 'Done')}` : '10 min · +10 XP'}</span>
+              </div>
+              <div class="pet-btn-group">
+                ${cp.done ? `
+                  <button class="takeback-btn" onclick="undoDailyCatPlay()">↩️ Take Back</button>
+                ` : `
+                  <button class="pet-btn p1" onclick="completeDailyCatPlay('p1')">${escapeHtml(p1.name)}</button>
+                  <button class="pet-btn p2" onclick="completeDailyCatPlay('p2')">${escapeHtml(p2.name)}</button>
+                `}
+              </div>
+            </div>
           </div>
         </div>
       `;
@@ -2632,82 +2983,151 @@
       const stealOpen = isStealWindowOpen();
       const p1Lk = getPlayerLoadoutKey('p1');
       const p2Lk = getPlayerLoadoutKey('p2');
+      const cycleDayNum = ((state.rotation.dailyCycleIndex || 0) % DAILY_ROTATION_CYCLE.length) + 1;
+      const coverMult = Number(state.settings.coverMultiplier) || 1.25;
+      const stealMult = Number(state.settings.stealMultiplier) || 1.5;
 
       const renderColumn = (pid, lk) => {
         const p = state.players[pid];
         const otherId = pid === 'p1' ? 'p2' : 'p1';
         const other = state.players[otherId];
         const loadout = state.loadouts[lk];
-        const { daily, weekly } = getVisibleChores(lk);
-        const dailyDoneCount = daily.filter(c => c.done).length;
-        const allDailyDone = daily.length > 0 && dailyDoneCount === daily.length;
+        const rotatingDailies = getPlayerRotatingDailies(pid);
+        const { customDaily, weekly } = getVisibleChores(lk);
+        const allDaily = [...rotatingDailies, ...customDaily];
+        const dailyProtectedCount = allDaily.filter(c => c.done && c.doneMode !== 'steal').length;
+        const allDailyProtected = allDaily.length > 0 && dailyProtectedCount === allDaily.length;
         const mult = getStreakInfo(p.streak).mult;
+        const playerHabits = state.habits[pid] || [];
 
-        const renderChore = (c) => {
-          const isStealable = c.freq === 'daily' && !c.done && stealOpen;
-          const displayXp = c.freq === 'daily' ? Math.round(c.xp * mult) : c.xp;
+        const renderChore = (c, isDailySection) => {
+          const isRotating = Boolean(c.isRotatingDaily);
+          const isStealable = isDailySection && !c.done && stealOpen;
+          const displayXp = isDailySection ? Math.round(c.xp * mult) : c.xp;
+          const coverXp = Math.round(c.xp * coverMult);
+          const stealXp = Math.round(c.xp * stealMult);
           const isRepeat = Boolean(c.repeatableMax);
-          const doneLabel = c.doneBy && c.doneBy !== pid ? `Done by ${state.players[c.doneBy].name}` : '';
+
+          const completeCall = isRotating
+            ? `completeDailyChore('${c.id}', '${pid}', '${pid}', 'normal')`
+            : `completeLoadoutChore('${lk}', '${c.id}', '${pid}', 'normal')`;
+          const coverCall = isRotating
+            ? `completeDailyChore('${c.id}', '${pid}', '${otherId}', 'cover')`
+            : `completeLoadoutChore('${lk}', '${c.id}', '${otherId}', 'cover')`;
+          const stealCall = isRotating
+            ? `completeDailyChore('${c.id}', '${pid}', '${otherId}', 'steal')`
+            : `completeLoadoutChore('${lk}', '${c.id}', '${otherId}', 'steal')`;
+          const takeBackCall = isRotating
+            ? `takeBackDailyChore('${c.id}', '${pid}')`
+            : `uncompleteLoadoutChore('${lk}', '${c.id}')`;
+
+          let statusPill = '';
+          if (c.done && c.doneMode === 'cover') {
+            statusPill = `<span class="mode-pill covered">💛 Covered by ${escapeHtml(state.players[c.doneBy]?.name || '')} · Streak Safe</span>`;
+          } else if (c.done && c.doneMode === 'steal') {
+            statusPill = `<span class="mode-pill stolen">🦝 Stolen by ${escapeHtml(state.players[c.doneBy]?.name || '')} · Streak Lost</span>`;
+          }
 
           return `
             <div class="chore-item ${c.done ? 'completed' : ''} ${isStealable ? 'stealable' : ''}">
-              <button class="chore-check-btn" onclick="completeLoadoutChore('${lk}', '${c.id}', '${pid}', 'normal')" title="${c.done ? 'Tap to uncheck' : 'Tap to complete'}" aria-label="${c.done ? 'Uncheck' : 'Complete'} ${escapeHtml(c.name)}">${c.done ? '✓' : ''}</button>
-              <div class="chore-info" style="cursor:pointer;" onclick="completeLoadoutChore('${lk}', '${c.id}', '${pid}', 'normal')">
+              <button class="chore-check-btn" onclick="${c.done ? takeBackCall : completeCall}" title="${c.done ? 'Tap to Take Back' : 'Tap to complete'}" aria-label="${c.done ? 'Take back' : 'Complete'} ${escapeHtml(c.name)}">${c.done ? '✓' : ''}</button>
+              <div class="chore-info" style="cursor:pointer;" onclick="${c.done ? takeBackCall : completeCall}">
                 <div class="chore-title">${escapeHtml(c.name)}</div>
                 <div class="chore-note">
+                  ${statusPill}
                   ${isRepeat ? `<span class="repeat-pill tabular">${c.repeatCount || 0} / ${c.repeatableMax} this week</span> ` : ''}
                   ${c.freq === 'biweekly' ? '<span class="repeat-pill">Bi-Weekly</span> ' : ''}
-                  ${doneLabel ? `<strong>${escapeHtml(doneLabel)}</strong> · ` : ''}
                   ${escapeHtml(c.note)}
                 </div>
               </div>
               <div class="chore-right">
                 <span class="xp-tag tabular">+${displayXp} XP</span>
                 ${isRepeat && (c.repeatCount || 0) > 0 && !c.done ? `
-                  <button class="cover-btn" onclick="uncompleteLoadoutChore('${lk}', '${c.id}')" title="Undo 1 completion">-1</button>
+                  <button class="takeback-btn" onclick="${takeBackCall}" title="Undo 1 completion">-1</button>
                 ` : ''}
-                ${!c.done && isStealable ? `
-                  <button class="steal-btn" onclick="completeLoadoutChore('${lk}', '${c.id}', '${otherId}', 'steal')">🦝 Steal!</button>
-                ` : !c.done ? `
-                  <button class="cover-btn" onclick="completeLoadoutChore('${lk}', '${c.id}', '${otherId}', 'cover')">Cover</button>
-                ` : ''}
+                ${c.done ? `
+                  <button class="takeback-btn" onclick="${takeBackCall}" title="Reverse completion & refund points">↩️ Take Back</button>
+                ` : isStealable ? `
+                  <button class="steal-btn" onclick="${stealCall}" title="${escapeHtml(other.name)} steals for ${stealXp} XP (${stealMult}×)">🦝 Steal (+${stealXp})</button>
+                ` : `
+                  <button class="cover-btn" onclick="${coverCall}" title="${escapeHtml(other.name)} covers for ${coverXp} XP (${coverMult}×) & protects streak">Cover (+${coverXp})</button>
+                `}
               </div>
             </div>
           `;
         };
 
+        const habitsHtml = playerHabits.map(h => {
+          if (h.repeatable) {
+            return `
+              <div class="habit-row focus">
+                <div style="font-size:20px;">🎓</div>
+                <div class="chore-info">
+                  <div class="chore-title" style="font-size:14.5px;">${escapeHtml(h.name)}</div>
+                  <div class="chore-note tabular">Focus Quest · <strong>${h.count || 0} completed today</strong> · +${h.xp} XP each</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  ${(h.count || 0) > 0 ? `<button class="habit-count-btn minus" onclick="toggleHabit('${pid}', '${h.id}', -1)" title="Undo 1">-1</button>` : ''}
+                  <button class="habit-count-btn" onclick="toggleHabit('${pid}', '${h.id}', 1)" title="Log 1 completed module">+1</button>
+                </div>
+              </div>
+            `;
+          }
+          return `
+            <div class="habit-row ${h.done ? 'completed' : ''} ${h.isFocus ? 'focus' : ''}">
+              <button class="habit-check-btn" onclick="toggleHabit('${pid}', '${h.id}')" aria-label="Toggle ${escapeHtml(h.name)}">${h.done ? '✓' : ''}</button>
+              <div class="chore-info" style="cursor:pointer;" onclick="toggleHabit('${pid}', '${h.id}')">
+                <div class="chore-title" style="font-size:14.5px;">${h.isFocus ? '💼 ' : ''}${escapeHtml(h.name)}</div>
+                <div class="chore-note">${h.isFocus ? 'Daily Focus Quest' : 'Personal Habit'} · Flat +${h.xp} XP</div>
+              </div>
+              <span class="xp-tag tabular">+${h.xp} XP</span>
+              ${h.done ? `<button class="takeback-btn" onclick="toggleHabit('${pid}', '${h.id}')">↩️</button>` : ''}
+            </div>
+          `;
+        }).join('');
+
         return `
           <div class="loadout-column ${pid}-col">
             <div class="loadout-header">
               <div class="loadout-title-group">
-                <span class="loadout-owner-tag ${pid}-text">${renderMiniPlayerAvatar(p)} ${escapeHtml(p.name)}'s Loadout (${lk})</span>
+                <span class="loadout-owner-tag ${pid}-text">${renderMiniPlayerAvatar(p)} ${escapeHtml(p.name)} · Weekly Loadout ${lk}</span>
                 <span class="loadout-name">${escapeHtml(loadout.name)}</span>
               </div>
-              <span class="daily-progress-pill tabular ${allDailyDone ? 'all-done' : ''}">
-                ${allDailyDone ? '✓ All Dailies Done' : `Dailies: ${dailyDoneCount}/${daily.length}`}
+              <span class="daily-progress-pill tabular ${allDailyProtected ? 'all-done' : ''}">
+                ${allDailyProtected ? '✓ All Dailies Done' : `Dailies: ${dailyProtectedCount}/${allDaily.length}`}
               </span>
             </div>
 
             <div>
               <div class="section-heading">
-                <span>Daily Quests ${mult > 1 ? `(${mult}× Streak Active)` : ''}</span>
-                <span>Resets Midnight</span>
+                <span>Daily Quests ${mult > 1 ? `(${mult}× Streak)` : ''}</span>
+                <span class="cycle-pill">Day ${cycleDayNum} of 3 · Rotates Midnight</span>
               </div>
-              <div class="chore-list">${daily.map(renderChore).join('')}</div>
+              <div class="chore-list">${allDaily.map(c => renderChore(c, true)).join('')}</div>
             </div>
 
             <div>
               <div class="section-heading">
-                <span>Weekly Quests</span>
+                <span>🌱 Daily Habits &amp; Focus</span>
+                <span>Personal · No Steal/Streak Penalty</span>
+              </div>
+              <div class="habit-box">${habitsHtml}</div>
+            </div>
+
+            <div>
+              <div class="section-heading">
+                <span>Weekly Quests (Loadout ${lk})</span>
                 <span>Swaps Sunday Night</span>
               </div>
-              <div class="chore-list">${weekly.map(renderChore).join('')}</div>
+              <div class="chore-list">${weekly.map(c => renderChore(c, false)).join('')}</div>
             </div>
           </div>
         `;
       };
 
-      const banner = stealOpen ? `<div class="steal-banner"><span>🦝 Steal-a-Chore Window is OPEN (past ${formatCutoffTime()})! Unfinished dailies can be stolen for full XP &amp; Gold.</span></div>` : '';
+      const banner = stealOpen
+        ? `<div class="steal-banner"><span>🦝 Steal-a-Chore Window is OPEN (past ${formatCutoffTime()})! Unfinished dailies can be stolen for <strong>${stealMult}× XP &amp; Gold</strong> (does not protect partner's streak).</span></div>`
+        : '';
 
       document.getElementById('view-quests').innerHTML = `
         ${renderCatCorner()}
@@ -2844,7 +3264,7 @@
         case 'dynamic_duo': return { cur: Math.min(7, Math.min(p.streak, other.streak)), max: 7 };
         case 'generous_partner': return { cur: Math.min(1, p.stats.generousCount), max: 1 };
         case 'jack_of_all': {
-          const allIds = [...state.loadouts.A.chores.map(c => c.id), ...state.loadouts.B.chores.map(c => c.id), ...state.bossBattles.map(b => b.id)];
+          const allIds = [...Object.keys(DAILY_CHORE_CATALOG), ...state.loadouts.A.chores.map(c => c.id), ...state.loadouts.B.chores.map(c => c.id), ...state.bossBattles.map(b => b.id)];
           return { cur: allIds.filter(id => p.stats.completedChoreIds[id]).length, max: allIds.length };
         }
         case 'early_bird': return { cur: p.badges.early_bird ? 1 : 0, max: 1 };
@@ -2964,8 +3384,23 @@
           <div class="section-card">
             <h2 class="card-title" style="margin-bottom:10px;">⚙️ Rules &amp; Rotation Controls</h2>
             <div class="toggle-row">
-              <div><strong>Steal-a-Chore Cutoff Time</strong><div class="chore-note">Incomplete dailies become stealable after this time.</div></div>
+              <div>
+                <strong>Daily Chore Rotation (3-Day Cycle)</strong>
+                <div class="chore-note">Currently: <strong>Day ${((state.rotation.dailyCycleIndex || 0) % DAILY_ROTATION_CYCLE.length) + 1} of 3</strong> (auto-advances at midnight)</div>
+              </div>
+              <button class="primary-btn" onclick="advanceDailyRotation()">🔄 Advance Daily Rotation</button>
+            </div>
+            <div class="toggle-row">
+              <div><strong>Steal-a-Chore Cutoff Time</strong><div class="chore-note">Incomplete dailies become stealable after this time (default 9:30 PM).</div></div>
               <input type="time" value="${cutoffVal}" onchange="updateStealCutoff(this.value)" />
+            </div>
+            <div class="toggle-row">
+              <div><strong>Covered Task Multiplier</strong><div class="chore-note">Voluntarily covering before cutoff (protects partner's streak).</div></div>
+              <input type="number" step="0.05" min="1" max="3" value="${Number(state.settings.coverMultiplier || 1.25)}" onchange="updateCoverMultiplier(this.value)" style="width:88px;" />
+            </div>
+            <div class="toggle-row">
+              <div><strong>Stolen Task Multiplier</strong><div class="chore-note">Stealing after cutoff (does NOT protect partner's streak).</div></div>
+              <input type="number" step="0.05" min="1" max="3" value="${Number(state.settings.stealMultiplier || 1.5)}" onchange="updateStealMultiplier(this.value)" style="width:88px;" />
             </div>
             <div class="toggle-row">
               <div><strong>5-Day Streak Milestone Bonus</strong><div class="chore-note">Award +50 bonus XP &amp; Gold on hitting a 5-day streak.</div></div>
@@ -2976,10 +3411,11 @@
               <button class="secondary-btn" onclick="toggleBiWeekly()">Toggle</button>
             </div>
             <div class="toggle-row">
-              <div><strong>Manual Loadout Swap</strong><div class="chore-note">${escapeHtml(p1.name)} has Loadout ${state.rotation.p1Loadout} · ${escapeHtml(p2.name)} has Loadout ${state.rotation.p1Loadout === 'A' ? 'B' : 'A'}</div></div>
-              <button class="primary-btn" onclick="manualSwapLoadouts()">🔄 Swap Now</button>
+              <div><strong>Manual Weekly Loadout Swap</strong><div class="chore-note">${escapeHtml(p1.name)} has Loadout ${state.rotation.p1Loadout} · ${escapeHtml(p2.name)} has Loadout ${state.rotation.p1Loadout === 'A' ? 'B' : 'A'}</div></div>
+              <button class="secondary-btn" onclick="manualSwapLoadouts()">🔄 Swap Weekly</button>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+              <button class="secondary-btn" onclick="refreshAppCache()">↻ Refresh App</button>
               <button class="secondary-btn" onclick="exportBackup()">⬇️ Export JSON</button>
               <button class="secondary-btn" onclick="openImportModal()">⬆️ Import JSON</button>
               <button class="danger-btn" onclick="confirmResetAll()">Reset All Data</button>
@@ -3034,10 +3470,21 @@
     window.updatePlayerName = function(pid, val) { const clean = val.trim(); if (!clean) return; state.players[pid].name = clean; saveState(); renderAll(); };
     window.updatePlayerAvatar = function(pid, av) { state.players[pid].avatar = av; saveState(); renderAll(); };
     window.updateCatName = function(catId, val) { const clean = val.trim(); if (!clean) return; const cat = state.cats.find(c => c.id === catId); if (cat) cat.name = clean; saveState(); renderAll(); };
-    window.updateStealCutoff = function(timeStr) { if (!timeStr) return; const [h, m] = timeStr.split(':').map(Number); state.settings.stealCutoffHour = isNaN(h) ? 21 : h; state.settings.stealCutoffMinute = isNaN(m) ? 0 : m; saveState(); renderAll(); showToast(`⏰ Steal-a-Chore cutoff set to ${formatCutoffTime()}`); };
+    window.updateStealCutoff = function(timeStr) { if (!timeStr) return; const [h, m] = timeStr.split(':').map(Number); state.settings.stealCutoffHour = isNaN(h) ? 21 : h; state.settings.stealCutoffMinute = isNaN(m) ? 30 : m; saveState(); renderAll(); showToast(`⏰ Steal-a-Chore cutoff set to ${formatCutoffTime()}`); };
+    window.updateCoverMultiplier = function(val) { const num = parseFloat(val); if (isNaN(num) || num < 1) return; state.settings.coverMultiplier = Math.round(num * 100) / 100; saveState(); renderAll(); showToast(`💛 Covered task multiplier set to ${state.settings.coverMultiplier}×`); };
+    window.updateStealMultiplier = function(val) { const num = parseFloat(val); if (isNaN(num) || num < 1) return; state.settings.stealMultiplier = Math.round(num * 100) / 100; saveState(); renderAll(); showToast(`🦝 Stolen task multiplier set to ${state.settings.stealMultiplier}×`); };
+    window.advanceDailyRotation = function() {
+      state.rotation.dailyCycleIndex = ((state.rotation.dailyCycleIndex || 0) + 1) % DAILY_ROTATION_CYCLE.length;
+      state.dailyChores = createDefaultDailyChoreStates();
+      const dayNum = state.rotation.dailyCycleIndex + 1;
+      pushLog(`🔄 Daily rotation manually advanced to Day ${dayNum} of 3`, null, null);
+      showToast(`🔄 Daily rotation advanced to Day ${dayNum} of 3!`, 'success');
+      saveState(); renderAll();
+    };
+    window.refreshAppCache = function() { window.location.href = window.location.pathname + '?v=' + Date.now(); };
     window.toggleFiveDayBonus = function(checked) { state.settings.fiveDayMilestoneBonus = checked; saveState(); };
     window.toggleBiWeekly = function() { state.settings.biWeeklyActive = !state.settings.biWeeklyActive; saveState(); renderAll(); showToast(`🛏️ Bi-weekly bed sheets: ${state.settings.biWeeklyActive ? 'Active this week' : 'Off week'}`); };
-    window.manualSwapLoadouts = function() { state.rotation.p1Loadout = state.rotation.p1Loadout === 'A' ? 'B' : 'A'; pushLog(`🔄 Loadouts manually swapped`, null, null); showToast(`🔄 Swapped! ${state.players.p1.name} now has Loadout ${state.rotation.p1Loadout}.`, 'success'); saveState(); renderAll(); };
+    window.manualSwapLoadouts = function() { state.rotation.p1Loadout = state.rotation.p1Loadout === 'A' ? 'B' : 'A'; pushLog(`🔄 Weekly Loadouts manually swapped`, null, null); showToast(`🔄 Swapped! ${state.players.p1.name} now has Weekly Loadout ${state.rotation.p1Loadout}.`, 'success'); saveState(); renderAll(); };
     window.addCustomChore = function() {
       const name = document.getElementById('newChoreName').value.trim();
       const xp = parseInt(document.getElementById('newChoreXp').value, 10) || 20;
@@ -3132,8 +3579,13 @@
 
     window.switchTab = switchTab;
     window.petCat = petCat;
+    window.completeDailyChore = completeDailyChore;
+    window.takeBackDailyChore = takeBackDailyChore;
     window.completeLoadoutChore = completeLoadoutChore;
     window.uncompleteLoadoutChore = uncompleteLoadoutChore;
+    window.toggleHabit = toggleHabit;
+    window.completeDailyCatPlay = completeDailyCatPlay;
+    window.undoDailyCatPlay = undoDailyCatPlay;
     window.claimBossBattle = claimBossBattle;
     window.undoBossBattle = undoBossBattle;
     window.claimSideQuest = claimSideQuest;
