@@ -1457,12 +1457,17 @@
           { id: 'h_teeth', name: 'Brush teeth', xp: 1, done: false },
           { id: 'h_shower', name: 'Shower', xp: 1, done: false },
           { id: 'h_ready', name: 'Get ready for the day', xp: 1, done: false },
+          { id: 'h_happy_pills', name: 'Take Happy Pills', xp: 1, done: false },
+          { id: 'h_multivitamin', name: 'Take multivitamin', xp: 1, done: false },
+          { id: 'h_vit_d', name: 'Take Vitamin D', xp: 1, done: false, sundayOnly: true },
           { id: 'h_coursera', name: 'Complete a Coursera module', xp: 10, repeatable: true, count: 0, isFocus: true }
         ],
         p2: [
           { id: 'h_teeth', name: 'Brush teeth', xp: 1, done: false },
           { id: 'h_shower', name: 'Shower', xp: 1, done: false },
           { id: 'h_ready', name: 'Get ready for the day', xp: 1, done: false },
+          { id: 'h_happy_pills', name: 'Take Happy Pills', xp: 1, done: false },
+          { id: 'h_vit_d', name: 'Take Vitamin D', xp: 1, done: false, sundayOnly: true },
           { id: 'h_work', name: 'Go to work', xp: 10, done: false, isFocus: true }
         ]
       };
@@ -1693,7 +1698,20 @@
         Object.keys(DAILY_CHORE_CATALOG).forEach(id => {
           if (!merged.dailyChores[id]) merged.dailyChores[id] = { done: false, doneBy: null, doneMode: null, awardHistory: [] };
         });
-        if (!merged.habits || !merged.habits.p1 || !merged.habits.p2) merged.habits = createDefaultHabits();
+        if (!merged.habits || !merged.habits.p1 || !merged.habits.p2) {
+          merged.habits = createDefaultHabits();
+        } else {
+          const defHabits = createDefaultHabits();
+          ['p1', 'p2'].forEach(pid => {
+            defHabits[pid].forEach(dh => {
+              if (!merged.habits[pid].some(h => h.id === dh.id)) {
+                const focusIdx = merged.habits[pid].findIndex(h => h.isFocus);
+                if (focusIdx !== -1 && !dh.isFocus) merged.habits[pid].splice(focusIdx, 0, dh);
+                else merged.habits[pid].push(dh);
+              }
+            });
+          });
+        }
         if (!merged.dailyCatPlay) merged.dailyCatPlay = { done: false, doneBy: null, award: null };
         if (!merged.dailyDinner) merged.dailyDinner = { done: false, doneBy: null, award: null };
         if (!Array.isArray(merged.customSections)) merged.customSections = [];
@@ -3467,7 +3485,8 @@
         const pl = state.players[pid];
         const otherId = pid === 'p1' ? 'p2' : 'p1';
         const choreIds = rot[pid] || [];
-        const habits = dayData.habits?.[pid] || [];
+        const selectedIsSunday = new Date(selectedDateKey + 'T12:00:00').getDay() === 0;
+        const habits = (dayData.habits?.[pid] || []).filter(h => !h.sundayOnly || selectedIsSunday);
 
         const choresHtml = choreIds.map(cid => {
           const def = DAILY_CHORE_CATALOG[cid];
@@ -3698,7 +3717,8 @@
         const dailyProtectedCount = allDaily.filter(c => c.done && c.doneMode !== 'steal').length;
         const allDailyProtected = allDaily.length > 0 && dailyProtectedCount === allDaily.length;
         const mult = getStreakInfo(p.streak).mult;
-        const playerHabits = state.habits[pid] || [];
+        const isTodaySunday = new Date().getDay() === 0;
+        const playerHabits = (state.habits[pid] || []).filter(h => !h.sundayOnly || isTodaySunday);
 
         const renderChore = (c, isDailySection) => {
           const isRotating = Boolean(c.isRotatingDaily);
