@@ -828,6 +828,32 @@
     .habit-count-btn { min-width: 40px; min-height: 40px; padding: 0 10px; border-radius: 10px; font-size: 14px; font-weight: 800; background: var(--coop); color: #fff; }
     .habit-count-btn.minus { background: var(--bg-surface-2); border: 1.5px solid var(--border-strong); color: var(--text-primary); }
 
+    /* Calendar & Retroactive Backfill */
+    .cal-layout { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; margin-bottom: 16px; }
+    .cal-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; font-size: 11.5px; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .cal-cell { min-height: 68px; padding: 6px; border-radius: var(--radius-sm); background: var(--bg-elevated); border: 1.5px solid var(--border-subtle); display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; text-align: left; }
+    .cal-cell.empty { background: transparent; border-color: transparent; pointer-events: none; }
+    .cal-cell.today { border-color: var(--coop); box-shadow: inset 0 0 0 1px var(--coop); }
+    .cal-cell.selected { background: var(--coop-soft); border-color: var(--coop); }
+    .cal-cell.future { opacity: 0.45; }
+    .cal-day-num { font-size: 13.5px; font-weight: 800; line-height: 1; }
+    .cal-badges { display: flex; flex-direction: column; gap: 2px; width: 100%; margin-top: 4px; }
+    .cal-mini-pill { font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 6px; width: fit-content; }
+    .cal-mini-pill.p1 { background: var(--p1-soft); color: var(--p1); }
+    .cal-mini-pill.p2 { background: var(--p2-soft); color: var(--p2); }
+    .gcal-frame { width: 100%; height: 460px; border: 1.5px solid var(--border-subtle); border-radius: var(--radius-md); background: #fff; }
+
+    /* Wardrobe Live Preview Thumbnails */
+    .wardrobe-thumb { width: 58px; height: 58px; border-radius: 14px; overflow: hidden; border: 1.5px solid var(--border-subtle); flex-shrink: 0; cursor: pointer; background: var(--bg-surface-2); }
+    .wardrobe-thumb svg { width: 100%; height: 100%; display: block; }
+    .wardrobe-item-card.previewing { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold-soft); }
+    .preview-banner { width: 100%; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--gold-soft); border: 1.5px solid var(--gold-border); color: var(--gold); font-size: 12.5px; font-weight: 800; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .wardrobe-btn-row { display: flex; gap: 6px; }
+    .tryon-btn { min-height: 42px; padding: 0 12px; border-radius: var(--radius-sm); background: var(--bg-surface-2); border: 1.5px solid var(--border-strong); color: var(--text-primary); font-size: 12.5px; font-weight: 800; white-space: nowrap; }
+    .tryon-btn:hover { border-color: var(--gold); color: var(--gold); }
+    @media (max-width: 1020px) { .cal-layout { grid-template-columns: 1fr; } }
+
     .section-card { background: var(--bg-surface); border: 1.5px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 18px; box-shadow: var(--shadow-sm); margin-bottom: 16px; }
     .card-header-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
     .card-title { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
@@ -935,6 +961,7 @@
     <nav class="nav-bar" aria-label="Dashboard sections">
       <div class="nav-tabs" id="navTabs">
         <button class="nav-tab active" data-tab="quests" id="tab-quests">🌿 Quests</button>
+        <button class="nav-tab" data-tab="calendar" id="tab-calendar">📅 Calendar</button>
         <button class="nav-tab" data-tab="journey" id="tab-journey">🗺️ Journey Map</button>
         <button class="nav-tab" data-tab="wardrobe" id="tab-wardrobe">🧥 Wardrobe</button>
         <button class="nav-tab" data-tab="bounties" id="tab-bounties">🍄 Bounties</button>
@@ -953,6 +980,7 @@
     <!-- ==================== VIEWS ==================== -->
     <main>
       <section class="view-panel active" id="view-quests"></section>
+      <section class="view-panel" id="view-calendar"></section>
       <section class="view-panel" id="view-journey"></section>
       <section class="view-panel" id="view-wardrobe"></section>
       <section class="view-panel" id="view-bounties"></section>
@@ -1612,6 +1640,10 @@
     let trophyPlayer = 'p1';
     let wardrobePlayer = 'p1';
     let wardrobeSlot = 'outfit';
+    let wardrobePreview = {};
+    let calendarYear = new Date().getFullYear();
+    let calendarMonth = new Date().getMonth();
+    let selectedDateKey = getTodayKey();
 
     function loadState() {
       try {
@@ -1652,6 +1684,9 @@
         });
         if (!merged.habits || !merged.habits.p1 || !merged.habits.p2) merged.habits = createDefaultHabits();
         if (!merged.dailyCatPlay) merged.dailyCatPlay = { done: false, doneBy: null, award: null };
+        if (!merged.historyByDate) merged.historyByDate = {};
+        if (typeof merged.settings.googleCalendarUrl !== 'string') merged.settings.googleCalendarUrl = '';
+        if (!merged.settings.googleCalendarMode) merged.settings.googleCalendarMode = 'AGENDA';
 
         return merged;
       } catch (e) {
@@ -1738,6 +1773,13 @@
 
       if (state.rotation.lastDailyReset !== today) {
         const yesterdayKey = state.rotation.lastDailyReset;
+        if (!state.historyByDate) state.historyByDate = {};
+        state.historyByDate[yesterdayKey] = {
+          cycleIndex: state.rotation.dailyCycleIndex || 0,
+          dailyChores: JSON.parse(JSON.stringify(state.dailyChores || createDefaultDailyChoreStates())),
+          habits: JSON.parse(JSON.stringify(state.habits || createDefaultHabits())),
+          dailyCatPlay: JSON.parse(JSON.stringify(state.dailyCatPlay || { done: false, doneBy: null, award: null }))
+        };
         ['p1', 'p2'].forEach(pid => {
           const p = state.players[pid];
           const shieldedYesterday = p.shieldActiveDate === yesterdayKey;
@@ -2402,6 +2444,7 @@
       // Already owned / unlocked -> equip!
       if (isWardrobeItemUnlocked(p, item)) {
         p.wardrobe.equipped[item.slot] = item.id;
+        delete wardrobePreview[item.slot];
         saveState();
         renderAll();
         showToast(`✨ ${p.name} equipped "${item.name}"!`);
@@ -2417,6 +2460,7 @@
       p.gold -= item.costGold;
       p.wardrobe.owned.push(item.id);
       p.wardrobe.equipped[item.slot] = item.id;
+      delete wardrobePreview[item.slot];
       pushLog(`🧥 ${p.name} bought & equipped "${item.name}" (-${item.costGold}g)`, playerId, null);
       showToast(`🧥 ${p.name} bought "${item.name}" for ${item.costGold}g!`, 'gold');
       saveState();
@@ -2820,6 +2864,7 @@
       const p1 = state.players.p1;
       const p2 = state.players.p2;
       const p = state.players[wardrobePlayer];
+      const baseKey = p.avatar === 'svg:butter' ? 'butter' : (p.avatar === 'svg:peanut' ? 'peanut' : (wardrobePlayer === 'p1' ? 'peanut' : 'butter'));
       const lvInfo = getLevelInfo(p.cycleXp);
       const effectiveLevel = p.prestige > 0 ? 10 : lvInfo.current.level;
 
@@ -2832,34 +2877,51 @@
       ];
 
       const items = WARDROBE_ITEMS.filter(i => i.slot === wardrobeSlot);
+      const activePreviewEquipped = Object.assign({}, p.wardrobe.equipped, wardrobePreview);
+      const previewKeys = Object.keys(wardrobePreview);
+      const isPreviewing = previewKeys.length > 0;
 
-      const getEquippedName = (slotKey) => {
-        const id = p.wardrobe.equipped[slotKey];
-        return WARDROBE_ITEMS.find(i => i.id === id)?.name || 'Default';
+      const getSlotName = (slotKey) => {
+        const id = activePreviewEquipped[slotKey];
+        const name = WARDROBE_ITEMS.find(i => i.id === id)?.name || 'Default';
+        return wardrobePreview[slotKey] ? `${name} (Try-On)` : name;
       };
 
       const cardsHtml = items.map(item => {
         const isEquipped = p.wardrobe.equipped[item.slot] === item.id;
+        const isTryOn = wardrobePreview[item.slot] === item.id;
         const unlocked = isWardrobeItemUnlocked(p, item);
         const xpLocked = item.costGold === 0 && effectiveLevel < item.reqLevel;
         const reqLvObj = LEVELS.find(l => l.level === item.reqLevel);
+
+        // Live mini SVG preview of Peanut/Butter wearing THIS specific item!
+        const thumbEquipped = Object.assign({}, p.wardrobe.equipped, { [item.slot]: item.id });
+        const thumbSvg = buildCharacterSvg(baseKey, thumbEquipped);
 
         let btnHtml = '';
         if (isEquipped) {
           btnHtml = `<button class="wardrobe-btn active" disabled>✓ Equipped</button>`;
         } else if (xpLocked) {
-          btnHtml = `<button class="wardrobe-btn locked" onclick="selectWardrobeItem('${wardrobePlayer}', '${item.id}')">🔒 Lv.${item.reqLevel} (${reqLvObj.xp.toLocaleString()} XP)</button>`;
+          btnHtml = `
+            <div class="wardrobe-btn-row">
+              <button class="tryon-btn" onclick="tryOnWardrobeItem('${item.slot}', '${item.id}')">${isTryOn ? '👁️ Trying' : '👁️ Try On'}</button>
+              <button class="wardrobe-btn locked" onclick="selectWardrobeItem('${wardrobePlayer}', '${item.id}')">🔒 Lv.${item.reqLevel} (${reqLvObj.xp.toLocaleString()} XP)</button>
+            </div>`;
         } else if (unlocked) {
           btnHtml = `<button class="wardrobe-btn equip" onclick="selectWardrobeItem('${wardrobePlayer}', '${item.id}')">Equip</button>`;
         } else {
-          btnHtml = `<button class="wardrobe-btn buy" onclick="selectWardrobeItem('${wardrobePlayer}', '${item.id}')">🪙 Buy (${item.costGold}g)</button>`;
+          btnHtml = `
+            <div class="wardrobe-btn-row">
+              <button class="tryon-btn" onclick="tryOnWardrobeItem('${item.slot}', '${item.id}')">${isTryOn ? '👁️ Trying' : '👁️ Try On'}</button>
+              <button class="wardrobe-btn buy" onclick="selectWardrobeItem('${wardrobePlayer}', '${item.id}')">🪙 Buy (${item.costGold}g)</button>
+            </div>`;
         }
 
         return `
-          <div class="wardrobe-item-card ${isEquipped ? 'equipped' : ''} ${xpLocked ? 'locked' : ''}">
+          <div class="wardrobe-item-card ${isEquipped ? 'equipped' : ''} ${isTryOn ? 'previewing' : ''} ${xpLocked ? 'locked' : ''}">
             <div>
               <div class="wardrobe-item-head">
-                <div class="wardrobe-swatch">${item.icon}</div>
+                <div class="wardrobe-thumb" onclick="tryOnWardrobeItem('${item.slot}', '${item.id}')" title="Tap to preview on ${escapeHtml(p.name)}">${thumbSvg}</div>
                 <div>
                   <div style="font-weight:800;font-size:14.5px;line-height:1.2;">${item.name}</div>
                   <div class="chore-note" style="margin-top:2px;">${item.costGold === 0 && item.reqLevel > 1 ? `XP Milestone (Lv.${item.reqLevel})` : item.costGold === 0 ? 'Starter Item' : `${item.costGold} Gold`}</div>
@@ -2880,7 +2942,14 @@
               <button class="filter-pill ${wardrobePlayer === 'p2' ? 'active' : ''}" onclick="setWardrobePlayer('p2')">${renderMiniPlayerAvatar(p2)} ${escapeHtml(p2.name)}</button>
             </div>
 
-            <div class="portrait-showcase">${renderPlayerAvatar(p)}</div>
+            <div class="portrait-showcase">${buildCharacterSvg(baseKey, activePreviewEquipped)}</div>
+
+            ${isPreviewing ? `
+              <div class="preview-banner">
+                <span>👁️ Try-On Preview Active</span>
+                <button class="undo-btn" onclick="clearWardrobePreview()">Reset</button>
+              </div>
+            ` : ''}
 
             <div style="text-align:center;">
               <div style="font-size:21px;font-weight:800;">${escapeHtml(p.name)}</div>
@@ -2892,11 +2961,11 @@
             </div>
 
             <div class="equipped-summary">
-              <div class="equipped-row"><span style="color:var(--text-muted)">Outfit</span><strong>${getEquippedName('outfit')}</strong></div>
-              <div class="equipped-row"><span style="color:var(--text-muted)">Hat</span><strong>${getEquippedName('hat')}</strong></div>
-              <div class="equipped-row"><span style="color:var(--text-muted)">Glasses</span><strong>${getEquippedName('glasses')}</strong></div>
-              <div class="equipped-row"><span style="color:var(--text-muted)">Companion</span><strong>${getEquippedName('accessory')}</strong></div>
-              <div class="equipped-row"><span style="color:var(--text-muted)">Backdrop</span><strong>${getEquippedName('backdrop')}</strong></div>
+              <div class="equipped-row"><span style="color:var(--text-muted)">Outfit</span><strong>${getSlotName('outfit')}</strong></div>
+              <div class="equipped-row"><span style="color:var(--text-muted)">Hat</span><strong>${getSlotName('hat')}</strong></div>
+              <div class="equipped-row"><span style="color:var(--text-muted)">Glasses</span><strong>${getSlotName('glasses')}</strong></div>
+              <div class="equipped-row"><span style="color:var(--text-muted)">Companion</span><strong>${getSlotName('accessory')}</strong></div>
+              <div class="equipped-row"><span style="color:var(--text-muted)">Backdrop</span><strong>${getSlotName('backdrop')}</strong></div>
             </div>
           </div>
 
@@ -2904,7 +2973,7 @@
             <div class="card-header-row">
               <div>
                 <h2 class="card-title">🧥 Woodland Boutique &amp; Wardrobe</h2>
-                <p class="card-subtitle">Spend Gold on cozy outfits, hats, glasses &amp; companions—or unlock rare gear by leveling up on the Journey Map!</p>
+                <p class="card-subtitle">Tap any item's portrait or <strong>👁️ Try On</strong> to preview it full-size on ${escapeHtml(p.name)} before buying!</p>
               </div>
             </div>
 
@@ -2920,8 +2989,377 @@
       `;
     }
 
-    window.setWardrobePlayer = function(pid) { wardrobePlayer = pid; renderWardrobe(); };
+    window.setWardrobePlayer = function(pid) { wardrobePlayer = pid; wardrobePreview = {}; renderWardrobe(); };
     window.setWardrobeSlot = function(slot) { wardrobeSlot = slot; renderWardrobe(); };
+    window.tryOnWardrobeItem = function(slot, itemId) {
+      if (wardrobePreview[slot] === itemId) delete wardrobePreview[slot];
+      else wardrobePreview[slot] = itemId;
+      renderWardrobe();
+    };
+    window.clearWardrobePreview = function() { wardrobePreview = {}; renderWardrobe(); };
+
+    /* ========================================================================
+       CALENDAR, RETROACTIVE TASK BACKFILL & GOOGLE CALENDAR EMBED
+       ======================================================================== */
+    function getCycleIndexForDate(dateKey) {
+      if (state.historyByDate && state.historyByDate[dateKey] && typeof state.historyByDate[dateKey].cycleIndex === 'number') {
+        return state.historyByDate[dateKey].cycleIndex;
+      }
+      const todayStr = getTodayKey();
+      const t0 = new Date(todayStr + 'T12:00:00');
+      const t1 = new Date(dateKey + 'T12:00:00');
+      const diffDays = Math.round((t1 - t0) / 86400000);
+      const baseIdx = state.rotation.dailyCycleIndex || 0;
+      return (((baseIdx + diffDays) % 3) + 3) % 3;
+    }
+
+    function getDayData(dateKey) {
+      const todayKey = getTodayKey();
+      if (dateKey === todayKey) {
+        return {
+          isToday: true,
+          cycleIndex: state.rotation.dailyCycleIndex || 0,
+          dailyChores: state.dailyChores,
+          habits: state.habits,
+          dailyCatPlay: state.dailyCatPlay
+        };
+      }
+      if (!state.historyByDate) state.historyByDate = {};
+      if (!state.historyByDate[dateKey]) {
+        state.historyByDate[dateKey] = {
+          cycleIndex: getCycleIndexForDate(dateKey),
+          dailyChores: createDefaultDailyChoreStates(),
+          habits: createDefaultHabits(),
+          dailyCatPlay: { done: false, doneBy: null, award: null }
+        };
+      }
+      return Object.assign({ isToday: false }, state.historyByDate[dateKey]);
+    }
+
+    window.togglePastDailyChore = function(dateKey, choreId, ownerId, actingPlayerId, mode = 'normal') {
+      if (dateKey === getTodayKey()) {
+        if (mode === 'takeback') takeBackDailyChore(choreId, ownerId);
+        else completeDailyChore(choreId, ownerId, actingPlayerId, mode);
+        return;
+      }
+      const rec = getDayData(dateKey);
+      const def = DAILY_CHORE_CATALOG[choreId];
+      if (!def) return;
+      if (!rec.dailyChores[choreId]) rec.dailyChores[choreId] = { done: false, doneBy: null, doneMode: null, awardHistory: [] };
+      const st = rec.dailyChores[choreId];
+
+      if (mode === 'takeback' || (mode === 'normal' && st.done)) {
+        if (!st.done) return;
+        const award = (Array.isArray(st.awardHistory) && st.awardHistory.length > 0)
+          ? st.awardHistory.pop()
+          : { playerId: st.doneBy || ownerId, xp: def.xp, gold: def.xp, mode: st.doneMode || 'normal' };
+        st.done = false;
+        st.doneBy = null;
+        st.doneMode = null;
+        applyChoreRewardRollback(award, choreId);
+        showToast(`↩️ Updated ${dateKey}: unchecked "${def.name}" (-${award.xp} XP / -${award.gold}g)`);
+      } else {
+        if (st.done) return;
+        const actor = state.players[actingPlayerId];
+        const { xp: earnedXp, label: multLabel } = computeChoreAward(def.xp, 'daily', actor, mode);
+        st.done = true;
+        st.doneBy = actingPlayerId;
+        st.doneMode = mode;
+        if (!Array.isArray(st.awardHistory)) st.awardHistory = [];
+        st.awardHistory.push({ playerId: actingPlayerId, xp: earnedXp, gold: earnedXp, mode });
+        awardXpAndGold(actingPlayerId, earnedXp, earnedXp, true);
+        actor.stats.completedChoreIds[choreId] = true;
+        if (choreId === 'd_poop') actor.stats.litterCount += 1;
+        if (mode === 'cover') actor.stats.generousCount += 1;
+        if (mode === 'steal') actor.stats.stealCount += 1;
+        showToast(`📅 Backfilled ${dateKey}: ${actor.name} "${def.name}" (+${earnedXp} XP · +${earnedXp}g${multLabel ? ` ${multLabel}` : ''})`, 'success');
+        pushLog(`📅 Backfilled (${dateKey}) ${actor.name}: "${def.name}" (+${earnedXp} XP / +${earnedXp}g)`, actingPlayerId, null);
+        evaluateBadges(actingPlayerId);
+      }
+
+      saveState();
+      renderAll();
+    };
+
+    window.togglePastHabit = function(dateKey, playerId, habitId, delta = 1) {
+      if (dateKey === getTodayKey()) {
+        toggleHabit(playerId, habitId, delta);
+        return;
+      }
+      const rec = getDayData(dateKey);
+      const list = rec.habits[playerId] || [];
+      const h = list.find(i => i.id === habitId);
+      const p = state.players[playerId];
+      if (!h || !p) return;
+
+      if (h.repeatable) {
+        if (delta > 0) {
+          h.count = (h.count || 0) + 1;
+          awardXpAndGold(playerId, h.xp, h.xp, true);
+          showToast(`📅 Backfilled ${dateKey}: ${p.name} "${h.name}" (+${h.xp} XP)`);
+        } else if ((h.count || 0) > 0) {
+          h.count -= 1;
+          p.lifetimeXp = Math.max(0, p.lifetimeXp - h.xp);
+          p.cycleXp = Math.max(0, p.cycleXp - h.xp);
+          p.gold = Math.max(0, p.gold - h.xp);
+          p.level = getLevelInfo(p.cycleXp).current.level;
+          state.guildBank = Math.max(0, state.guildBank - h.xp);
+          showToast(`↩️ Removed 1 "${h.name}" from ${dateKey}`);
+        }
+      } else {
+        if (!h.done) {
+          h.done = true;
+          awardXpAndGold(playerId, h.xp, h.xp, true);
+          showToast(`📅 Backfilled ${dateKey}: ${p.name} "${h.name}" (+${h.xp} XP)`);
+        } else {
+          h.done = false;
+          p.lifetimeXp = Math.max(0, p.lifetimeXp - h.xp);
+          p.cycleXp = Math.max(0, p.cycleXp - h.xp);
+          p.gold = Math.max(0, p.gold - h.xp);
+          p.level = getLevelInfo(p.cycleXp).current.level;
+          state.guildBank = Math.max(0, state.guildBank - h.xp);
+          showToast(`↩️ Unchecked "${h.name}" from ${dateKey}`);
+        }
+      }
+      saveState();
+      renderAll();
+    };
+
+    function buildGoogleCalendarEmbedSrc(raw, mode = 'AGENDA') {
+      if (!raw || !raw.trim()) return '';
+      let val = raw.trim();
+      // If user pasted full <iframe ... src="..."> snippet, extract src
+      const iframeMatch = val.match(/src=["']([^"']+)["']/i);
+      if (iframeMatch) val = iframeMatch[1];
+
+      // If user pasted a Google Calendar ID / email (no http)
+      if (!/^https?:\/\//i.test(val)) {
+        return `https://calendar.google.com/calendar/embed?src=${encodeURIComponent(val)}&mode=${mode}&showTitle=0&showPrint=0&showCalendars=0`;
+      }
+      try {
+        const u = new URL(val);
+        if (u.hostname.includes('calendar.google.com')) {
+          u.searchParams.set('mode', mode);
+          u.searchParams.set('showPrint', '0');
+          return u.toString();
+        }
+        return val;
+      } catch (e) {
+        return val;
+      }
+    }
+
+    window.saveGoogleCalendarUrl = function() {
+      const input = document.getElementById('gcalUrlInput');
+      if (!input) return;
+      state.settings.googleCalendarUrl = input.value.trim();
+      saveState();
+      renderCalendar();
+      showToast(state.settings.googleCalendarUrl ? '🗓️ Google Calendar linked!' : 'Google Calendar cleared.', 'success');
+    };
+
+    window.setGoogleCalendarMode = function(mode) {
+      state.settings.googleCalendarMode = mode;
+      saveState();
+      renderCalendar();
+    };
+
+    window.changeCalendarMonth = function(delta) {
+      calendarMonth += delta;
+      if (calendarMonth < 0) { calendarMonth = 11; calendarYear -= 1; }
+      if (calendarMonth > 11) { calendarMonth = 0; calendarYear += 1; }
+      renderCalendar();
+    };
+
+    window.jumpCalendarToday = function() {
+      const now = new Date();
+      calendarYear = now.getFullYear();
+      calendarMonth = now.getMonth();
+      selectedDateKey = getTodayKey(now);
+      renderCalendar();
+    };
+
+    window.selectCalendarDate = function(dateKey) {
+      selectedDateKey = dateKey;
+      renderCalendar();
+    };
+
+    function renderCalendar() {
+      const todayKey = getTodayKey();
+      const p1 = state.players.p1;
+      const p2 = state.players.p2;
+      const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      const firstDay = new Date(calendarYear, calendarMonth, 1).getDay();
+      const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+
+      let cellsHtml = '';
+      for (let i = 0; i < firstDay; i++) {
+        cellsHtml += `<div class="cal-cell empty"></div>`;
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dk = `${calendarYear}-${String(calendarMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const isToday = dk === todayKey;
+        const isFuture = dk > todayKey;
+        const isSelected = dk === selectedDateKey;
+
+        let p1Done = 0, p1Total = 4, p2Done = 0, p2Total = 2;
+        if (!isFuture) {
+          const snap = isToday
+            ? { cycleIndex: state.rotation.dailyCycleIndex || 0, dailyChores: state.dailyChores }
+            : (state.historyByDate && state.historyByDate[dk]);
+          if (snap) {
+            const rot = DAILY_ROTATION_CYCLE[(snap.cycleIndex || 0) % 3];
+            p1Total = rot.p1.length;
+            p2Total = rot.p2.length;
+            p1Done = rot.p1.filter(id => snap.dailyChores?.[id]?.done).length;
+            p2Done = rot.p2.filter(id => snap.dailyChores?.[id]?.done).length;
+          }
+        }
+
+        cellsHtml += `
+          <button class="cal-cell ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''} ${isFuture ? 'future' : ''}" onclick="${isFuture ? '' : `selectCalendarDate('${dk}')`}" ${isFuture ? 'disabled' : ''}>
+            <span class="cal-day-num tabular">${d}</span>
+            ${!isFuture && (p1Done > 0 || p2Done > 0 || isToday) ? `
+              <div class="cal-badges tabular">
+                <span class="cal-mini-pill p1">${p1Done === p1Total ? '✓' : `${p1Done}/${p1Total}`}</span>
+                <span class="cal-mini-pill p2">${p2Done === p2Total ? '✓' : `${p2Done}/${p2Total}`}</span>
+              </div>
+            ` : ''}
+          </button>
+        `;
+      }
+
+      // Build Selected Day Inspector / Retroactive Editor
+      const dayData = getDayData(selectedDateKey);
+      const rot = DAILY_ROTATION_CYCLE[(dayData.cycleIndex || 0) % 3];
+      const coverMult = Number(state.settings.coverMultiplier) || 1.25;
+      const prettyDate = new Date(selectedDateKey + 'T12:00:00').toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
+
+      const renderDayPlayerBlock = (pid) => {
+        const pl = state.players[pid];
+        const otherId = pid === 'p1' ? 'p2' : 'p1';
+        const choreIds = rot[pid] || [];
+        const habits = dayData.habits?.[pid] || [];
+
+        const choresHtml = choreIds.map(cid => {
+          const def = DAILY_CHORE_CATALOG[cid];
+          const st = dayData.dailyChores?.[cid] || { done: false };
+          const covXp = Math.round(def.xp * coverMult);
+          return `
+            <div class="habit-row ${st.done ? 'completed' : ''}">
+              <button class="habit-check-btn" onclick="togglePastDailyChore('${selectedDateKey}', '${cid}', '${pid}', '${pid}', '${st.done ? 'takeback' : 'normal'}')">${st.done ? '✓' : ''}</button>
+              <div class="chore-info" style="cursor:pointer;" onclick="togglePastDailyChore('${selectedDateKey}', '${cid}', '${pid}', '${pid}', '${st.done ? 'takeback' : 'normal'}')">
+                <div class="chore-title" style="font-size:14px;">${escapeHtml(def.name)}</div>
+                <div class="chore-note">${st.done ? (st.doneMode === 'cover' ? `Covered by ${escapeHtml(state.players[st.doneBy]?.name || '')}` : st.doneMode === 'steal' ? `Stolen by ${escapeHtml(state.players[st.doneBy]?.name || '')}` : 'Completed') : `+${def.xp} XP`}</div>
+              </div>
+              ${st.done ? `
+                <button class="takeback-btn" onclick="togglePastDailyChore('${selectedDateKey}', '${cid}', '${pid}', '${pid}', 'takeback')">↩️ Undo</button>
+              ` : `
+                <button class="cover-btn" onclick="togglePastDailyChore('${selectedDateKey}', '${cid}', '${pid}', '${otherId}', 'cover')">Cover (+${covXp})</button>
+              `}
+            </div>
+          `;
+        }).join('');
+
+        const habitsHtml = habits.map(h => {
+          if (h.repeatable) {
+            return `
+              <div class="habit-row focus">
+                <div class="chore-info">
+                  <div class="chore-title" style="font-size:13.5px;">🎓 ${escapeHtml(h.name)}</div>
+                  <div class="chore-note tabular">${h.count || 0} completed · +${h.xp} XP ea</div>
+                </div>
+                <div style="display:flex;gap:5px;">
+                  ${(h.count || 0) > 0 ? `<button class="habit-count-btn minus" onclick="togglePastHabit('${selectedDateKey}', '${pid}', '${h.id}', -1)">-1</button>` : ''}
+                  <button class="habit-count-btn" onclick="togglePastHabit('${selectedDateKey}', '${pid}', '${h.id}', 1)">+1</button>
+                </div>
+              </div>
+            `;
+          }
+          return `
+            <div class="habit-row ${h.done ? 'completed' : ''}">
+              <button class="habit-check-btn" onclick="togglePastHabit('${selectedDateKey}', '${pid}', '${h.id}')">${h.done ? '✓' : ''}</button>
+              <div class="chore-info" style="cursor:pointer;" onclick="togglePastHabit('${selectedDateKey}', '${pid}', '${h.id}')">
+                <div class="chore-title" style="font-size:13.5px;">${h.isFocus ? '💼 ' : ''}${escapeHtml(h.name)}</div>
+              </div>
+              <span class="xp-tag tabular">+${h.xp} XP</span>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div style="margin-bottom:12px;">
+            <div class="section-heading"><span class="${pid}-text">${escapeHtml(pl.name)}'s Chores &amp; Habits</span></div>
+            <div style="display:flex;flex-direction:column;gap:6px;">${choresHtml}${habitsHtml}</div>
+          </div>
+        `;
+      };
+
+      const gcalSrc = buildGoogleCalendarEmbedSrc(state.settings.googleCalendarUrl, state.settings.googleCalendarMode || 'AGENDA');
+
+      document.getElementById('view-calendar').innerHTML = `
+        <div class="cal-layout">
+          <div class="section-card" style="margin-bottom:0;">
+            <div class="card-header-row">
+              <div>
+                <h2 class="card-title">📅 ${monthNames[calendarMonth]} ${calendarYear}</h2>
+                <p class="card-subtitle">Tap any day to view or retroactively update forgotten tasks &amp; habits.</p>
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button class="secondary-btn" onclick="changeCalendarMonth(-1)" style="min-height:38px;padding:6px 12px;">◀</button>
+                <button class="secondary-btn" onclick="jumpCalendarToday()" style="min-height:38px;padding:6px 12px;">Today</button>
+                <button class="secondary-btn" onclick="changeCalendarMonth(1)" style="min-height:38px;padding:6px 12px;">▶</button>
+              </div>
+            </div>
+            <div class="cal-weekdays"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+            <div class="cal-grid">${cellsHtml}</div>
+          </div>
+
+          <div class="section-card" style="margin-bottom:0;">
+            <div class="card-header-row">
+              <div>
+                <h2 class="card-title">📝 ${prettyDate}</h2>
+                <p class="card-subtitle">Rotation Day ${(dayData.cycleIndex % 3) + 1} of 3 ${dayData.isToday ? '· Today' : '· Backfill Mode (XP & Gold update automatically)'}</p>
+              </div>
+            </div>
+            ${renderDayPlayerBlock('p1')}
+            ${renderDayPlayerBlock('p2')}
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="card-header-row">
+            <div>
+              <h2 class="card-title">🗓️ Upcoming Household Events (Google Calendar)</h2>
+              <p class="card-subtitle">Link your shared Google Calendar so upcoming appointments, bills &amp; outings show right on your iPad.</p>
+            </div>
+            ${gcalSrc ? `
+              <div style="display:flex;gap:6px;">
+                <button class="filter-pill ${(state.settings.googleCalendarMode || 'AGENDA') === 'AGENDA' ? 'active' : ''}" onclick="setGoogleCalendarMode('AGENDA')">Upcoming List</button>
+                <button class="filter-pill ${state.settings.googleCalendarMode === 'MONTH' ? 'active' : ''}" onclick="setGoogleCalendarMode('MONTH')">Full Month</button>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="form-row" style="margin-bottom:12px;">
+            <input id="gcalUrlInput" value="${escapeHtml(state.settings.googleCalendarUrl || '')}" placeholder="Paste Google Calendar Embed URL, <iframe> code, or Calendar email/ID..." style="flex:1;min-width:240px;" />
+            <button class="primary-btn" onclick="saveGoogleCalendarUrl()">Save Calendar Link</button>
+          </div>
+
+          ${gcalSrc ? `
+            <iframe class="gcal-frame" src="${escapeHtml(gcalSrc)}" title="Google Calendar Upcoming Events" loading="lazy"></iframe>
+          ` : `
+            <div style="padding:14px;border-radius:12px;background:var(--bg-surface-2);font-size:13.5px;color:var(--text-secondary);line-height:1.55;">
+              <strong>How to connect your Google Calendar (30 seconds):</strong><br/>
+              1. Open <a href="https://calendar.google.com" target="_blank" rel="noopener" style="color:var(--coop);font-weight:700;">calendar.google.com</a> on a computer or iPad browser.<br/>
+              2. Hover over your shared calendar on the left → click <strong>⋮ → Settings and sharing</strong>.<br/>
+              3. Scroll to <strong>Integrate calendar</strong>, copy the <strong>Public URL / Embed code</strong> (or just paste your Calendar ID / Gmail address above), and tap <strong>Save Calendar Link</strong>!
+            </div>
+          `}
+        </div>
+      `;
+    }
 
     /* ========================================================================
        QUEST BOARD, BOUNTIES, SHOP, TROPHIES, SETTINGS
@@ -3550,6 +3988,7 @@
 
     function renderActiveView() {
       if (currentTab === 'quests') renderQuestBoard();
+      else if (currentTab === 'calendar') renderCalendar();
       else if (currentTab === 'journey') renderJourneyMap();
       else if (currentTab === 'wardrobe') renderWardrobe();
       else if (currentTab === 'bounties') renderBountyBoard();
