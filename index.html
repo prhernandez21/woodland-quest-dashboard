@@ -1009,7 +1009,7 @@
        Whimsical Forest Co-op Dashboard + Journey Map + Live SVG Wardrobe
        ======================================================================== */
 
-    const STORAGE_KEY = 'woodland_quest_dashboard_v2';
+    const STORAGE_KEY = 'woodland_quest_dashboard_v3';
     const DAILY_CAT_PET_CAP = 10;
 
     // 10 Levels + Woodland Map Landmarks & Coordinates on the 1000x340 winding trail
@@ -1416,7 +1416,7 @@
       { id: 'folded_forgiven', cat: 'Chore Mastery', icon: '👕', name: 'Folded & Forgiven', desc: 'Put laundry away within 24h of washing it 5 times', gold: 100, target: 5 },
       { id: 'zero_sink', cat: 'Chore Mastery', icon: '✨', name: 'Zero-Sink Hero', desc: 'Empty the kitchen sink 7 days in a row', gold: 75, target: 7 },
       { id: 'jack_of_all', cat: 'Chore Mastery', icon: '🃏', name: 'Jack of All Chores', desc: 'Complete every daily, weekly, and monthly chore at least once', gold: 150, target: 1 },
-      { id: 'bounty_hunter', cat: 'Boss & Streaks', icon: '🍄', name: 'Bounty Hunter', desc: 'Claim 3 Monthly Boss Battles in a single month', gold: 150, target: 3 },
+      { id: 'bounty_hunter', cat: 'Boss & Streaks', icon: '🍄', name: 'Bounty Hunter', desc: 'Claim 3 Monthly Bounties in a single month', gold: 150, target: 3 },
       { id: 'early_bird', cat: 'Boss & Streaks', icon: '🐦', name: 'Early Bird', desc: 'Clear all Weekly Quests before Saturday at 6:00 PM', gold: 100, target: 1 },
       { id: 'iron_streak', cat: 'Boss & Streaks', icon: '🔥', name: 'Iron Streak', desc: 'Hit a 14-day daily streak for the first time', gold: 150, target: 14 },
       { id: 'the_bandit', cat: 'Co-op & Rivalry', icon: '🦝', name: 'The Bandit', desc: 'Use the Steal-a-Chore mechanic 5 times', gold: 75, target: 5 },
@@ -1424,31 +1424,81 @@
       { id: 'generous_partner', cat: 'Co-op & Rivalry', icon: '🎁', name: 'Generous Partner', desc: 'Gift a Prize Shop reward or cover a chore voluntarily', gold: 100, target: 1 }
     ];
 
-    // 6 Rotating Daily Chores (3-day cycle: 4 for Peanut/Wife, 2 evening-friendly for Butter/Husband)
-    const DAILY_CHORE_CATALOG = {
-      d_poop:     { id: 'd_poop',     name: 'Clean poop',            xp: 20, note: '' },
-      d_table:    { id: 'd_table',    name: 'Clean up table',        xp: 10, note: '' },
-      d_sink:     { id: 'd_sink',     name: 'Empty kitchen sink',    xp: 15, note: 'Core kitchen reset' },
-      d_trash:    { id: 'd_trash',    name: 'Take the trash out',    xp: 15, note: '' },
-      d_counters: { id: 'd_counters', name: 'Wipe counters & stove', xp: 10, note: '' },
-      d_tidy:     { id: 'd_tidy',     name: '10-minute tidy',        xp: 10, note: '' }
-    };
+    function createDefaultSections() {
+      return [
+        { id: 'loadout_A', title: 'Kitchen & Floors (Loadout A)', icon: '🍳', mode: 'weekly_swap', swapSlot: 'A', builtin: true },
+        { id: 'loadout_B', title: 'Bath & Fabrics (Loadout B)', icon: '🧺', mode: 'weekly_swap', swapSlot: 'B', builtin: true },
+        { id: 'the_bois', title: 'The Bois', icon: '🐾', mode: 'weekly_swap', swapSlot: 'B', builtin: true },
+        { id: 'shared_daily', title: 'Shared Dailies', icon: '🍽️', mode: 'shared', builtin: true },
+        { id: 'monthly_bounties', title: 'Monthly Bounties', icon: '🍄', mode: 'shared', builtin: true },
+        { id: 'side_quests', title: 'Bonus Side Quests', icon: '✨', mode: 'shared', builtin: true }
+      ];
+    }
 
-    const DAILY_ROTATION_CYCLE = [
-      // Day 1
-      { p1: ['d_sink', 'd_trash', 'd_counters', 'd_tidy'], p2: ['d_poop', 'd_table'] },
-      // Day 2
-      { p1: ['d_poop', 'd_sink', 'd_table', 'd_counters'], p2: ['d_trash', 'd_tidy'] },
-      // Day 3
-      { p1: ['d_poop', 'd_trash', 'd_table', 'd_tidy'],    p2: ['d_sink', 'd_counters'] }
-    ];
+    // All previously grouped tasks are now separated into individual, editable tasks!
+    function createDefaultTasks() {
+      return [
+        // ---- Loadout A: Kitchen & Floors (Dailies: 60 XP total; Weeklies: 180 XP total) ----
+        { id: 't_empty_sink', sectionId: 'loadout_A', name: 'Empty kitchen sink', freq: 'daily', xp: 15, weekendOnly: false, note: 'Core kitchen reset', done: false, doneBy: null, doneMode: null, awardHistory: [] },
+        { id: 't_load_dishes', sectionId: 'loadout_A', name: 'Load dishes', freq: 'daily', xp: 10, weekendOnly: false, note: '', done: false, doneBy: null, doneMode: null, awardHistory: [] },
+        { id: 't_trash', sectionId: 'loadout_A', name: 'Take the trash out', freq: 'daily', xp: 15, weekendOnly: false, note: '', done: false, doneBy: null, doneMode: null, awardHistory: [] },
+        { id: 't_counters', sectionId: 'loadout_A', name: 'Wipe kitchen counters', freq: 'daily', xp: 10, weekendOnly: false, note: '', done: false, doneBy: null, doneMode: null, awardHistory: [] },
+        { id: 't_stovetop', sectionId: 'loadout_A', name: 'Wipe stovetop', freq: 'daily', xp: 10, weekendOnly: true, note: 'Weekend / extra daily', done: false, doneBy: null, doneMode: null, awardHistory: [] },
 
-    function createDefaultDailyChoreStates() {
-      const map = {};
-      Object.keys(DAILY_CHORE_CATALOG).forEach(id => {
-        map[id] = { done: false, doneBy: null, doneMode: null, awardHistory: [] };
-      });
-      return map;
+        { id: 't_vacuum', sectionId: 'loadout_A', name: 'Vacuum apartment', freq: 'weekly', xp: 50, note: '', done: false, doneBy: null, doneMode: null, awardHistory: [] },
+        { id: 't_run_dw', sectionId: 'loadout_A', name: 'Run dishwasher', freq: 'weekly', xp: 15, repeatableMax: 3, repeatCount: 0, note: 'Up to 3× per week', done: false, doneBy: null, doneMode: null, awardHistory: [] },
+        { id: 't_unload_dw', sectionId: 'loadout_A', name: 'Unload dishwasher', freq: 'weekly', xp: 15, repeatableMax: 3, repeatCount: 0, note: 'Up to 3× per week', done: false, doneBy: null, doneMode: null, awardHistory: [] },
+        { id: 't_mop', sectionId: 'loadout_A', name: 'Mop hard floors', freq: 'weekly', xp: 50, note: 'Kitchen, bathroom, entryway', done: false, doneBy: null, doneMode: null, awardHistory: [] },
+        { id: 't_fridge_purge', sectionId: 'loadout_A', name: 'Fridge purge', freq: 'weekly', xp: 25, note: 'Toss expired food', done: false, doneBy: null, doneMode: null, awardHistory: [] },
+        { id: 't_recycling', sectionId: 'loadout_A', name: 'Take out recycling', freq: 'weekly', xp: 25, note: 'Break down boxes', done: false, doneBy: null, doneMode: null, awardHistory: [] },
+
+        // ---- Loadout B: Bath & Fabrics (Weeklies: 180 XP total + Bi-Weekly 40 XP) ----
+        { id: 't_table', sectionId: 'loadout_B', name: 'Clean up table', freq: 'daily', xp: 10, weekendOnly: false, note: '', done: false, doneBy: null, doneMode: null, awardHistory: [] },
+        { id: 't_tidy', sectionId: 'loadout_B', name: '10-minute tidy', freq: 'daily', xp: 10, weekendOnly: false, note: '', done: false, doneBy: null, doneMode: null, awardHistory: [] },
+        { id: 't_make_bed', sectionId: 'loadout_B', name: 'Make the bed', freq: 'daily', xp: 10, weekendOnly: true, note: 'Weekend / extra daily', done: false, doneBy: null, doneMode: null, awardHistory: [] },
+
+        { id: 't_wash_laundry', sectionId: 'loadout_B', name: 'Wash laundry', freq: 'weekly', xp: 20, note: '', done: false, doneBy: null, doneMode: null, awardHistory: [] },
+        { id: 't_dry_laundry', sectionId: 'loadout_B', name: 'Dry laundry', freq: 'weekly', xp: 20, note: '', done: false, doneBy: null, doneMode: null, awardHistory: [] },
+        { id: 't_put_laundry', sectionId: 'loadout_B', name: 'Put laundry away', freq: 'weekly', xp: 60, note: 'Priced higher to incentivize finishing', done: false, doneBy: null, doneMode: null, awardHistory: [] },
+        { id: 't_toilets', sectionId: 'loadout_B', name: 'Clean toilets', freq: 'weekly', xp: 20, note: '', done: false, doneBy: null, doneMode: null, awardHistory: [] },
+        { id: 't_bath_sinks', sectionId: 'loadout_B', name: 'Clean bathroom sinks', freq: 'weekly', xp: 15, note: '', done: false, doneBy: null, doneMode: null, awardHistory: [] },
+        { id: 't_mirrors', sectionId: 'loadout_B', name: 'Clean mirrors', freq: 'weekly', xp: 15, note: '', done: false, doneBy: null, doneMode: null, awardHistory: [] },
+        { id: 't_wash_towels', sectionId: 'loadout_B', name: 'Wash towels', freq: 'weekly', xp: 15, note: 'Bath & hand towels', done: false, doneBy: null, doneMode: null, awardHistory: [] },
+        { id: 't_wash_linens', sectionId: 'loadout_B', name: 'Wash linens & dishcloths', freq: 'weekly', xp: 15, note: 'Dishcloths & bath mats', done: false, doneBy: null, doneMode: null, awardHistory: [] },
+        { id: 't_sheets', sectionId: 'loadout_B', name: 'Change bed sheets', freq: 'biweekly', xp: 40, note: 'Appears every 2 weeks', done: false, doneBy: null, doneMode: null, awardHistory: [] },
+
+        // ---- The Bois (YUCA & JEFE — defaults to Weekly Swap with Loadout B, switchable to Shared in Settings!) ----
+        { id: 't_poop', sectionId: 'the_bois', name: 'Clean poop', freq: 'daily', xp: 20, weekendOnly: false, note: 'YUCA & JEFE litter boxes', done: false, doneBy: null, doneMode: null, awardHistory: [] },
+        { id: 't_play_cats', sectionId: 'the_bois', name: 'Play with YUCA & JEFE (10 min)', freq: 'daily', xp: 10, weekendOnly: false, note: 'Wand toys, laser, or zoomies 🐾', done: false, doneBy: null, doneMode: null, awardHistory: [] },
+
+        // ---- Shared Dailies (Either Player Everyday) ----
+        { id: 't_dinner', sectionId: 'shared_daily', name: 'Make Dinner', freq: 'daily', xp: 25, note: 'Either player can claim daily', done: false, doneBy: null, doneMode: null, awardHistory: [] },
+
+        // ---- Monthly Bounties (All Separated & Fully Editable!) ----
+        { id: 'm_litter_deep', sectionId: 'monthly_bounties', name: 'Deep clean litter boxes (full dump & scrub)', freq: 'monthly', xp: 150, status: 'Core', lastDone: null, done: false, doneBy: null, awardHistory: [] },
+        { id: 'm_showers', sectionId: 'monthly_bounties', name: 'Clean showers / tubs', freq: 'monthly', xp: 120, status: 'Core', lastDone: null, done: false, doneBy: null, awardHistory: [] },
+        { id: 'm_dishwasher', sectionId: 'monthly_bounties', name: 'Clean dishwasher', freq: 'monthly', xp: 100, status: 'Core', lastDone: null, done: false, doneBy: null, awardHistory: [] },
+        { id: 'm_washer', sectionId: 'monthly_bounties', name: 'Clean washing machine (tub & gasket)', freq: 'monthly', xp: 100, status: 'Optional', lastDone: null, done: false, doneBy: null, awardHistory: [] },
+        { id: 'm_oven', sectionId: 'monthly_bounties', name: 'Clean oven', freq: 'monthly', xp: 60, status: 'Optional', lastDone: null, done: false, doneBy: null, awardHistory: [] },
+        { id: 'm_range_hood', sectionId: 'monthly_bounties', name: 'Clean range hood', freq: 'monthly', xp: 40, status: 'Optional', lastDone: null, done: false, doneBy: null, awardHistory: [] },
+        { id: 'm_trash_cans', sectionId: 'monthly_bounties', name: 'Deep clean trash cans', freq: 'monthly', xp: 80, status: 'Optional', lastDone: null, done: false, doneBy: null, awardHistory: [] },
+        { id: 'm_cat_beds', sectionId: 'monthly_bounties', name: 'Wash cat beds & blankets', freq: 'monthly', xp: 40, status: 'Optional', lastDone: null, done: false, doneBy: null, awardHistory: [] },
+        { id: 'm_fountain', sectionId: 'monthly_bounties', name: 'Scrub cat water fountain', freq: 'monthly', xp: 40, status: 'Optional', lastDone: null, done: false, doneBy: null, awardHistory: [] },
+        { id: 'm_cabinets', sectionId: 'monthly_bounties', name: 'Wipe cabinets & light switches', freq: 'monthly', xp: 40, status: 'Optional', lastDone: null, done: false, doneBy: null, awardHistory: [] },
+        { id: 'm_baseboards', sectionId: 'monthly_bounties', name: 'Wipe baseboards & trim', freq: 'monthly', xp: 40, status: 'Optional', lastDone: null, done: false, doneBy: null, awardHistory: [] },
+        { id: 'm_fans_vents', sectionId: 'monthly_bounties', name: 'Dust ceiling fans & vents', freq: 'monthly', xp: 40, status: 'Optional', lastDone: null, done: false, doneBy: null, awardHistory: [] },
+        { id: 'm_blinds', sectionId: 'monthly_bounties', name: 'Dust blinds & window tracks', freq: 'monthly', xp: 40, status: 'Optional', lastDone: null, done: false, doneBy: null, awardHistory: [] },
+        { id: 'm_fridge_deep', sectionId: 'monthly_bounties', name: 'Deep clean fridge drawers', freq: 'monthly', xp: 50, status: 'Optional', lastDone: null, done: false, doneBy: null, awardHistory: [] },
+        { id: 'm_freezer_deep', sectionId: 'monthly_bounties', name: 'Deep clean freezer drawers', freq: 'monthly', xp: 50, status: 'Optional', lastDone: null, done: false, doneBy: null, awardHistory: [] },
+        { id: 'm_hvac', sectionId: 'monthly_bounties', name: 'Check / swap HVAC air filter', freq: 'monthly', xp: 60, status: 'Optional', lastDone: null, done: false, doneBy: null, awardHistory: [] },
+
+        // ---- Bonus Side Quests (Repeatable Anytime) ----
+        { id: 'sq_grocery', sectionId: 'side_quests', name: 'Grocery run', freq: 'repeatable', xp: 30, note: 'Repeatable', done: false, doneBy: null, awardHistory: [] },
+        { id: 'sq_grocery_put', sectionId: 'side_quests', name: 'Put groceries away', freq: 'repeatable', xp: 20, note: 'Repeatable', done: false, doneBy: null, awardHistory: [] },
+        { id: 'sq_meal_prep', sectionId: 'side_quests', name: 'Meal prep session', freq: 'repeatable', xp: 50, note: 'Repeatable', done: false, doneBy: null, awardHistory: [] },
+        { id: 'sq_clutter', sectionId: 'side_quests', name: 'Tackle one clutter hot spot', freq: 'repeatable', xp: 40, note: 'Junk drawer, pantry, under-sink', done: false, doneBy: null, awardHistory: [] },
+        { id: 'sq_errand', sectionId: 'side_quests', name: 'Errand run', freq: 'repeatable', xp: 40, note: 'Returns, pharmacy, car wash', done: false, doneBy: null, awardHistory: [] }
+      ];
     }
 
     function createDefaultHabits() {
@@ -1494,11 +1544,16 @@
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     }
 
+    // Week key anchored on Sunday (so Sunday starts a brand-new week!)
     function getWeekKey(d = new Date()) {
       const date = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-      const day = date.getDay();
-      date.setDate(date.getDate() + (day === 0 ? -6 : 1 - day));
+      date.setDate(date.getDate() - date.getDay());
       return getTodayKey(date);
+    }
+
+    function isWeekendDate(d = new Date()) {
+      const dow = d.getDay();
+      return dow === 0 || dow === 6;
     }
 
     function createDefaultState() {
@@ -1508,8 +1563,6 @@
 
       return {
         theme: 'light',
-        migratedV3: true,
-        migratedV4: true,
         settings: {
           stealCutoffHour: 21,
           stealCutoffMinute: 30,
@@ -1517,22 +1570,24 @@
           stealMultiplier: 1.5,
           fiveDayMilestoneBonus: true,
           biWeeklyActive: true,
+          p1DailyMinXp: 45,
+          p2WeekdayMinXp: 35,
+          p2WeekdayMaxTasks: 3,
+          p2WeekendMinXp: 55,
+          familyCcEmail: '',
           googleCalendars: [],
           googleCalendarMode: 'AGENDA'
         },
         cats: [
-          { id: 'cat1', name: 'Cat 1', svgKey: 'cat1', petsToday: 0, totalPets: 0 },
-          { id: 'cat2', name: 'Cat 2', svgKey: 'cat2', petsToday: 0, totalPets: 0 }
+          { id: 'cat1', name: 'YUCA', svgKey: 'cat1', petsToday: 0, totalPets: 0 },
+          { id: 'cat2', name: 'JEFE', svgKey: 'cat2', petsToday: 0, totalPets: 0 }
         ],
-        dailyCatPlay: { done: false, doneBy: null, award: null },
-        dailyDinner: { done: false, doneBy: null, award: null },
-        customSections: [],
-        dailyChores: createDefaultDailyChoreStates(),
+        sections: createDefaultSections(),
+        tasks: createDefaultTasks(),
         habits: createDefaultHabits(),
         historyByDate: {},
         rotation: {
           p1Loadout: 'A',
-          dailyCycleIndex: 0,
           lastDailyReset: today,
           lastWeeklyReset: week,
           lastMonthlyReset: month,
@@ -1589,46 +1644,6 @@
             }
           }
         },
-        loadouts: {
-          A: {
-            name: 'Kitchen & Floors',
-            chores: [
-              { id: 'a_vacuum', name: 'Vacuum apartment', freq: 'weekly', xp: 50, note: '', done: false, doneBy: null },
-              { id: 'a_dishwasher', name: 'Run & unload dishwasher', freq: 'weekly', xp: 30, note: 'Claimable up to 3× per week', repeatableMax: 3, repeatCount: 0, done: false, doneBy: null },
-              { id: 'a_mop', name: 'Mop hard floors', freq: 'weekly', xp: 50, note: 'Kitchen, bathroom, entryway', done: false, doneBy: null },
-              { id: 'a_fridge', name: 'Fridge purge & take out recycling', freq: 'weekly', xp: 50, note: 'Toss expired food, break down boxes', done: false, doneBy: null }
-            ]
-          },
-          B: {
-            name: 'Cats, Bath & Fabrics',
-            chores: [
-              { id: 'b_laundry_wash', name: 'Do laundry (wash + dry)', freq: 'weekly', xp: 40, note: '', done: false, doneBy: null },
-              { id: 'b_laundry_put', name: 'Put laundry away', freq: 'weekly', xp: 60, note: 'Priced higher to incentivize finishing', done: false, doneBy: null },
-              { id: 'b_bathroom', name: 'Clean toilets, sinks & mirrors', freq: 'weekly', xp: 50, note: '', done: false, doneBy: null },
-              { id: 'b_towels', name: 'Wash towels & linens', freq: 'weekly', xp: 30, note: 'Bath towels, hand towels, dishcloths, bath mats', done: false, doneBy: null },
-              { id: 'b_sheets', name: 'Change bed sheets', freq: 'biweekly', xp: 40, note: 'Appears every 2 weeks', done: false, doneBy: null }
-            ]
-          }
-        },
-        bossBattles: [
-          { id: 'boss_litter', name: 'Deep clean litter boxes (full dump & scrub)', xp: 150, status: 'Core', lastDone: null, lastDoneBy: null, doneThisMonth: false },
-          { id: 'boss_showers', name: 'Clean showers / tubs', xp: 120, status: 'Core', lastDone: null, lastDoneBy: null, doneThisMonth: false },
-          { id: 'boss_dishwasher', name: 'Clean dishwasher', xp: 100, status: 'Core', lastDone: null, lastDoneBy: null, doneThisMonth: false },
-          { id: 'boss_washer', name: 'Clean washing machine (tub clean + gasket)', xp: 100, status: 'Optional', lastDone: null, lastDoneBy: null, doneThisMonth: false },
-          { id: 'boss_oven', name: 'Clean oven & range hood', xp: 100, status: 'Optional', lastDone: null, lastDoneBy: null, doneThisMonth: false },
-          { id: 'boss_trash_cans', name: 'Deep clean trash cans', xp: 80, status: 'Optional', lastDone: null, lastDoneBy: null, doneThisMonth: false },
-          { id: 'boss_pet_gear', name: 'Wash pet gear (cat beds, blankets, fountain)', xp: 80, status: 'Optional', lastDone: null, lastDoneBy: null, doneThisMonth: false },
-          { id: 'boss_high_touch', name: 'Wipe high-touch spots & trim', xp: 80, status: 'Optional', lastDone: null, lastDoneBy: null, doneThisMonth: false },
-          { id: 'boss_dust_spots', name: 'Dust forgotten spots (fans, vents, blinds, tracks)', xp: 80, status: 'Optional', lastDone: null, lastDoneBy: null, doneThisMonth: false },
-          { id: 'boss_fridge_deep', name: 'Deep clean fridge & freezer drawers', xp: 100, status: 'Optional', lastDone: null, lastDoneBy: null, doneThisMonth: false },
-          { id: 'boss_hvac', name: 'Check / swap HVAC air filter (every 1–3 mos)', xp: 60, status: 'Optional', lastDone: null, lastDoneBy: null, doneThisMonth: false }
-        ],
-        sideQuests: [
-          { id: 'sq_grocery', name: 'Grocery run & full put-away', xp: 50, note: 'Repeatable' },
-          { id: 'sq_meal_prep', name: 'Meal prep session', xp: 50, note: 'Repeatable' },
-          { id: 'sq_clutter', name: 'Tackle one clutter hot spot', xp: 40, note: 'Junk drawer, pantry shelf, under-sink cabinet' },
-          { id: 'sq_errand', name: 'Errand run', xp: 40, note: 'Returns, pharmacy pickup, car wash/vacuum' }
-        ],
         prizes: [
           { id: 'pr_shield', tier: 'Utility', name: 'Extra Streak Shield', cost: 100, desc: 'Freezes daily streak for 1 day', isShield: true },
           { id: 'pr_movie', tier: 'Tier 1', name: 'Movie / Show Executive Order', cost: 150, desc: "Pick tonight's watch with zero vetoes" },
@@ -1657,9 +1672,8 @@
     let wardrobePlayer = 'p1';
     let wardrobeSlot = 'outfit';
     let wardrobePreview = {};
-    let calendarYear = new Date().getFullYear();
-    let calendarMonth = new Date().getMonth();
     let selectedDateKey = getTodayKey();
+    let settingsTaskFilter = 'all';
 
     function loadState() {
       try {
@@ -1670,74 +1684,14 @@
         const merged = Object.assign(def, parsed);
         merged.settings = Object.assign(def.settings, parsed.settings || {});
         merged.rotation = Object.assign(def.rotation, parsed.rotation || {});
-
+        if (!Array.isArray(merged.sections) || merged.sections.length === 0) merged.sections = createDefaultSections();
+        if (!Array.isArray(merged.tasks)) merged.tasks = createDefaultTasks();
+        if (!merged.habits || !merged.habits.p1 || !merged.habits.p2) merged.habits = createDefaultHabits();
+        if (!merged.historyByDate) merged.historyByDate = {};
+        if (!Array.isArray(merged.settings.googleCalendars)) merged.settings.googleCalendars = [];
         ['p1', 'p2'].forEach(pid => {
           if (!merged.players[pid].wardrobe) merged.players[pid].wardrobe = defaultWardrobe();
         });
-
-        // Seamless one-time migration to 3-day daily rotation, 9:30 PM cutoff, Cover/Steal multipliers & Habits
-        if (!parsed.migratedV3) {
-          merged.migratedV3 = true;
-          if (merged.settings.stealCutoffHour === 21 && (merged.settings.stealCutoffMinute || 0) === 0) {
-            merged.settings.stealCutoffMinute = 30;
-          }
-          if (typeof merged.settings.coverMultiplier !== 'number') merged.settings.coverMultiplier = 1.25;
-          if (typeof merged.settings.stealMultiplier !== 'number') merged.settings.stealMultiplier = 1.5;
-          if (typeof merged.rotation.dailyCycleIndex !== 'number') merged.rotation.dailyCycleIndex = 0;
-
-          // Remove legacy hardcoded dailies from Loadout A & B so they don't duplicate the 3-day rotating dailies
-          const legacyDailyIds = new Set(['a_sink', 'a_trash', 'a_counters', 'b_litter', 'b_play_cats', 'b_table', 'b_pet_bowls']);
-          ['A', 'B'].forEach(lk => {
-            if (merged.loadouts[lk]?.chores) {
-              merged.loadouts[lk].chores = merged.loadouts[lk].chores.filter(c => !legacyDailyIds.has(c.id));
-            }
-          });
-        }
-
-        if (!merged.dailyChores) merged.dailyChores = createDefaultDailyChoreStates();
-        Object.keys(DAILY_CHORE_CATALOG).forEach(id => {
-          if (!merged.dailyChores[id]) merged.dailyChores[id] = { done: false, doneBy: null, doneMode: null, awardHistory: [] };
-        });
-        if (!merged.habits || !merged.habits.p1 || !merged.habits.p2) {
-          merged.habits = createDefaultHabits();
-        } else {
-          const defHabits = createDefaultHabits();
-          ['p1', 'p2'].forEach(pid => {
-            defHabits[pid].forEach(dh => {
-              if (!merged.habits[pid].some(h => h.id === dh.id)) {
-                const focusIdx = merged.habits[pid].findIndex(h => h.isFocus);
-                if (focusIdx !== -1 && !dh.isFocus) merged.habits[pid].splice(focusIdx, 0, dh);
-                else merged.habits[pid].push(dh);
-              }
-            });
-          });
-        }
-        if (!merged.dailyCatPlay) merged.dailyCatPlay = { done: false, doneBy: null, award: null };
-        if (!merged.dailyDinner) merged.dailyDinner = { done: false, doneBy: null, award: null };
-        if (!Array.isArray(merged.customSections)) merged.customSections = [];
-        if (!merged.historyByDate) merged.historyByDate = {};
-        if (!parsed.migratedV4) {
-          merged.migratedV4 = true;
-          const xpRebalance = { a_mop: 50, a_fridge: 50, b_laundry_put: 60, b_towels: 30, b_sheets: 40 };
-          ['A', 'B'].forEach(lk => {
-            (merged.loadouts[lk]?.chores || []).forEach(c => {
-              if (xpRebalance[c.id]) c.xp = xpRebalance[c.id];
-            });
-          });
-        }
-        if (!Array.isArray(merged.settings.googleCalendars)) {
-          merged.settings.googleCalendars = [];
-          if (merged.settings.googleCalendarUrl && merged.settings.googleCalendarUrl.trim()) {
-            merged.settings.googleCalendars.push({
-              id: 'gcal_' + Date.now(),
-              label: 'Household Calendar',
-              rawInput: merged.settings.googleCalendarUrl.trim(),
-              color: '#2A745A'
-            });
-          }
-        }
-        if (!merged.settings.googleCalendarMode) merged.settings.googleCalendarMode = 'AGENDA';
-
         return merged;
       } catch (e) {
         return createDefaultState();
@@ -1775,6 +1729,19 @@
       return state.rotation.p1Loadout === 'A' ? 'B' : 'A';
     }
 
+    function getSectionOwner(section, p1LoadoutOverride = null) {
+      if (!section) return 'shared';
+      if (section.mode === 'shared') return 'shared';
+      if (section.mode === 'p1') return 'p1';
+      if (section.mode === 'p2') return 'p2';
+      if (section.mode === 'weekly_swap') {
+        const slot = section.swapSlot || 'A';
+        const activeP1Loadout = p1LoadoutOverride || state.rotation.p1Loadout;
+        return activeP1Loadout === slot ? 'p1' : 'p2';
+      }
+      return 'shared';
+    }
+
     function isStealWindowOpen(now = new Date()) {
       const minsNow = now.getHours() * 60 + now.getMinutes();
       const cutoffMins = state.settings.stealCutoffHour * 60 + (state.settings.stealCutoffMinute || 0);
@@ -1789,29 +1756,71 @@
       return `${h12}:${m} ${ampm}`;
     }
 
-    // Returns today's rotating daily chores for a player (from the 3-day cycle)
-    function getPlayerRotatingDailies(playerId) {
-      const idx = (state.rotation.dailyCycleIndex || 0) % DAILY_ROTATION_CYCLE.length;
-      const ids = DAILY_ROTATION_CYCLE[idx][playerId] || [];
-      return ids.map(id => {
-        const def = DAILY_CHORE_CATALOG[id];
-        const st = state.dailyChores[id] || { done: false, doneBy: null, doneMode: null, awardHistory: [] };
-        return Object.assign({}, def, st, { isRotatingDaily: true });
-      });
+    // Dynamic Daily Assignment Engine:
+    // - Keeps each player's weekly-switched dailies stable all week (resets at midnight)
+    // - Enforces Butter's Mon-Fri 3-task cap while meeting his weekday Min XP target,
+    //   and expands on Sat-Sun so he can do more & earn more XP on weekends!
+    // - Dynamically selects enough tasks from the player's pool to meet their Daily Min XP.
+    function getPlayerAssignedDailies(playerId, dateObj = new Date(), p1LoadoutOverride = null) {
+      const weekend = isWeekendDate(dateObj);
+      const ownedSectionIds = new Set(
+        state.sections.filter(s => getSectionOwner(s, p1LoadoutOverride) === playerId).map(s => s.id)
+      );
+      const pool = state.tasks.filter(t =>
+        t.freq === 'daily' &&
+        ownedSectionIds.has(t.sectionId) &&
+        (!t.weekendOnly || weekend)
+      );
+
+      if (playerId === 'p2' && !weekend) {
+        const maxTasks = Math.max(1, Number(state.settings.p2WeekdayMaxTasks) || 3);
+        const minXp = Number(state.settings.p2WeekdayMinXp) || 35;
+        // Pick up to maxTasks (3 on Mon-Fri), prioritizing higher-XP tasks first so minXp is met cleanly
+        const sorted = [...pool].sort((a, b) => b.xp - a.xp);
+        const chosen = [];
+        let sum = 0;
+        for (const t of sorted) {
+          if (chosen.length >= maxTasks) break;
+          chosen.push(t);
+          sum += t.xp;
+          if (sum >= minXp && chosen.length >= maxTasks) break;
+        }
+        return chosen;
+      }
+
+      // For Peanut (any day) and Butter (weekends): dynamically meet Daily Min XP, showing all active dailies
+      const minXp = playerId === 'p1'
+        ? (Number(state.settings.p1DailyMinXp) || 45)
+        : (Number(state.settings.p2WeekendMinXp) || 55);
+      // Include all non-weekendOnly tasks plus weekendOnly tasks on weekends, ensuring minXp is met
+      const chosen = [];
+      let sum = 0;
+      for (const t of pool) {
+        chosen.push(t);
+        sum += t.xp;
+      }
+      // If pool XP is still below minXp on a weekday, pull in any weekendOnly task from their sections to hit minXp
+      if (sum < minXp) {
+        const extras = state.tasks.filter(t =>
+          t.freq === 'daily' && ownedSectionIds.has(t.sectionId) && t.weekendOnly && !chosen.includes(t)
+        );
+        for (const ex of extras) {
+          if (sum >= minXp) break;
+          chosen.push(ex);
+          sum += ex.xp;
+        }
+      }
+      return chosen;
     }
 
-    function getVisibleChores(loadoutKey) {
-      const all = state.loadouts[loadoutKey].chores;
-      return {
-        customDaily: all.filter(c => c.freq === 'daily'),
-        weekly: all.filter(c => c.freq === 'weekly' || (c.freq === 'biweekly' && state.settings.biWeeklyActive))
-      };
-    }
-
-    function getAllPlayerDailies(playerId) {
-      const rotating = getPlayerRotatingDailies(playerId);
-      const custom = getVisibleChores(getPlayerLoadoutKey(playerId)).customDaily;
-      return [...rotating, ...custom];
+    function getPlayerAssignedWeeklies(playerId) {
+      const ownedSectionIds = new Set(
+        state.sections.filter(s => getSectionOwner(s) === playerId).map(s => s.id)
+      );
+      return state.tasks.filter(t =>
+        ownedSectionIds.has(t.sectionId) &&
+        (t.freq === 'weekly' || (t.freq === 'biweekly' && state.settings.biWeeklyActive))
+      );
     }
 
     function checkScheduledResets() {
@@ -1824,13 +1833,16 @@
       if (state.rotation.lastDailyReset !== today) {
         const yesterdayKey = state.rotation.lastDailyReset;
         if (!state.historyByDate) state.historyByDate = {};
+        const dailySnap = {};
+        state.tasks.filter(t => t.freq === 'daily').forEach(t => {
+          dailySnap[t.id] = { done: t.done, doneBy: t.doneBy, doneMode: t.doneMode, awardHistory: JSON.parse(JSON.stringify(t.awardHistory || [])) };
+        });
         state.historyByDate[yesterdayKey] = {
-          cycleIndex: state.rotation.dailyCycleIndex || 0,
-          dailyChores: JSON.parse(JSON.stringify(state.dailyChores || createDefaultDailyChoreStates())),
-          habits: JSON.parse(JSON.stringify(state.habits || createDefaultHabits())),
-          dailyCatPlay: JSON.parse(JSON.stringify(state.dailyCatPlay || { done: false, doneBy: null, award: null })),
-          dailyDinner: JSON.parse(JSON.stringify(state.dailyDinner || { done: false, doneBy: null, award: null }))
+          p1Loadout: state.rotation.p1Loadout,
+          dailySnap,
+          habits: JSON.parse(JSON.stringify(state.habits || createDefaultHabits()))
         };
+
         ['p1', 'p2'].forEach(pid => {
           const p = state.players[pid];
           const shieldedYesterday = p.shieldActiveDate === yesterdayKey;
@@ -1844,20 +1856,11 @@
         });
         if (state.cats) state.cats.forEach(c => { c.petsToday = 0; });
 
-        // Advance 3-day daily chore rotation & reset daily chores
-        state.rotation.dailyCycleIndex = ((state.rotation.dailyCycleIndex || 0) + 1) % DAILY_ROTATION_CYCLE.length;
-        state.dailyChores = createDefaultDailyChoreStates();
-        state.dailyCatPlay = { done: false, doneBy: null, award: null };
-        state.dailyDinner = { done: false, doneBy: null, award: null };
-
-        // Reset Daily Custom Sections
-        (state.customSections || []).forEach(sec => {
-          if (sec.cadence === 'daily') {
-            (sec.tasks || []).forEach(t => { t.done = false; t.doneBy = null; t.awardHistory = []; });
+        state.tasks.forEach(t => {
+          if (t.freq === 'daily') {
+            t.done = false; t.doneBy = null; t.doneMode = null; t.awardHistory = [];
           }
         });
-
-        // Reset Personal Habits & Focus Quests daily
         ['p1', 'p2'].forEach(pid => {
           (state.habits[pid] || []).forEach(h => {
             h.done = false;
@@ -1865,46 +1868,38 @@
           });
         });
 
-        ['A', 'B'].forEach(lk => {
-          state.loadouts[lk].chores.forEach(c => {
-            if (c.freq === 'daily') { c.done = false; c.doneBy = null; c.doneMode = null; c.awardHistory = []; }
-          });
-        });
         state.rotation.lastDailyReset = today;
-        pushLog(`🌅 New day! Daily rotation advanced to Day ${state.rotation.dailyCycleIndex + 1} of 3.`, null, null);
+        pushLog(`🌅 New day! Daily chores & habits reset.`, null, null);
         changed = true;
       }
 
       if (state.rotation.lastWeeklyReset !== week) {
         state.rotation.p1Loadout = state.rotation.p1Loadout === 'A' ? 'B' : 'A';
         state.settings.biWeeklyActive = !state.settings.biWeeklyActive;
-        ['A', 'B'].forEach(lk => {
-          state.loadouts[lk].chores.forEach(c => {
-            if (c.freq === 'weekly' || c.freq === 'biweekly') {
-              c.done = false; c.doneBy = null; c.doneMode = null; c.awardHistory = [];
-              if (c.repeatableMax) c.repeatCount = 0;
-            }
-          });
-        });
-        (state.customSections || []).forEach(sec => {
-          if (sec.cadence === 'weekly') {
-            (sec.tasks || []).forEach(t => { t.done = false; t.doneBy = null; t.awardHistory = []; });
+        state.tasks.forEach(t => {
+          if (t.freq === 'weekly' || t.freq === 'biweekly') {
+            t.done = false; t.doneBy = null; t.doneMode = null; t.awardHistory = [];
+            if (t.repeatableMax) t.repeatCount = 0;
           }
         });
         state.rotation.lastWeeklyReset = week;
-        pushLog(`🔄 Weekly reset! Weekly Loadouts automatically swapped.`, null, null);
+        pushLog(`🔄 New week (Sunday)! Loadouts A & B automatically swapped.`, null, null);
         changed = true;
       }
 
       if (state.rotation.lastMonthlyReset !== month) {
-        state.bossBattles.forEach(b => { b.doneThisMonth = false; });
+        state.tasks.forEach(t => {
+          if (t.freq === 'monthly') {
+            t.done = false; t.doneBy = null; t.doneMode = null; t.awardHistory = [];
+          }
+        });
         ['p1', 'p2'].forEach(pid => {
           state.players[pid].shields += 1;
           state.players[pid].stats.bossesThisMonth = 0;
           state.players[pid].stats.bossesMonthKey = month;
         });
         state.rotation.lastMonthlyReset = month;
-        pushLog(`📅 New month! Boss Battles reset & +1 free Streak Shield granted to each player.`, null, null);
+        pushLog(`📅 New month! Monthly Bounties reset & +1 free Streak Shield granted.`, null, null);
         changed = true;
       }
 
@@ -1961,19 +1956,13 @@
         unlockBadge('p2', 'dynamic_duo');
       }
 
-      const allIds = [
-        ...Object.keys(DAILY_CHORE_CATALOG),
-        ...state.loadouts.A.chores.map(c => c.id),
-        ...state.loadouts.B.chores.map(c => c.id),
-        ...state.bossBattles.map(b => b.id)
-      ];
+      const allIds = state.tasks.filter(t => t.freq !== 'repeatable').map(t => t.id);
       if (allIds.length > 0 && allIds.every(id => p.stats.completedChoreIds[id])) {
         unlockBadge(playerId, 'jack_of_all');
       }
 
-      const lk = getPlayerLoadoutKey(playerId);
-      const { weekly } = getVisibleChores(lk);
-      const allWeeklyDone = weekly.length > 0 && weekly.every(c => c.repeatableMax ? c.repeatCount >= 1 : c.done);
+      const weekly = getPlayerAssignedWeeklies(playerId);
+      const allWeeklyDone = weekly.length > 0 && weekly.every(c => c.repeatableMax ? (c.repeatCount || 0) >= 1 : c.done);
       const now = new Date();
       const day = now.getDay();
       if (allWeeklyDone && ((day >= 1 && day <= 5) || (day === 6 && now.getHours() < 18))) {
@@ -1982,9 +1971,9 @@
     }
 
     function checkDailyCompletionAndSync(ownerPlayerId) {
+      if (ownerPlayerId !== 'p1' && ownerPlayerId !== 'p2') return;
       const today = getTodayKey();
-      const daily = getAllPlayerDailies(ownerPlayerId);
-      // Covered tasks protect the owner's streak; Stolen tasks do NOT protect the owner's streak!
+      const daily = getPlayerAssignedDailies(ownerPlayerId);
       const allProtected = daily.length > 0 && daily.every(c => c.done && c.doneMode !== 'steal');
       const p = state.players[ownerPlayerId];
 
@@ -2003,8 +1992,8 @@
         }
       }
 
-      const p1Daily = getAllPlayerDailies('p1');
-      const p2Daily = getAllPlayerDailies('p2');
+      const p1Daily = getPlayerAssignedDailies('p1');
+      const p2Daily = getPlayerAssignedDailies('p2');
       const bothProtected =
         p1Daily.length > 0 && p1Daily.every(c => c.done && c.doneMode !== 'steal') &&
         p2Daily.length > 0 && p2Daily.every(c => c.done && c.doneMode !== 'steal');
@@ -2019,50 +2008,20 @@
       evaluateBadges(ownerPlayerId);
     }
 
-    function petCat(catId, playerId) {
-      const cat = state.cats.find(c => c.id === catId);
-      const p = state.players[playerId];
-      if (!cat || !p) return;
-
-      p.petsToday = p.petsToday || 0;
-      cat.petsToday = (cat.petsToday || 0) + 1;
-      cat.totalPets = (cat.totalPets || 0) + 1;
-
-      if (p.petsToday < DAILY_CAT_PET_CAP) {
-        p.petsToday += 1;
-        awardXpAndGold(playerId, 1, 1, true);
-        showToast(`🐾 ${p.name} petted ${cat.name}! Purr~ (+1 XP · +1g)`);
-        pushLog(`🐾 ${p.name} petted ${cat.name} (+1 XP / +1g)`, playerId, {
-          type: 'cat_pet', catId, playerId, xp: 1, gold: 1
-        });
-      } else {
-        showToast(`🐾 ${cat.name} purrs happily for ${p.name}! (Daily +1 XP cap reached)`);
-      }
-
-      saveState();
-      renderHeader();
-      renderQuestBoard();
-
-      const cardEl = document.getElementById(`cat-card-${catId}`);
-      if (cardEl) {
-        cardEl.classList.add('purring');
-        setTimeout(() => cardEl.classList.remove('purring'), 260);
-      }
-    }
-
     function rollbackStreakIfNeeded(ownerId) {
+      if (ownerId !== 'p1' && ownerId !== 'p2') return;
       const today = getTodayKey();
       const p = state.players[ownerId];
       if (!p || p.streakIncrementedDate !== today) return;
-      const daily = getAllPlayerDailies(ownerId);
+      const daily = getPlayerAssignedDailies(ownerId);
       const allProtected = daily.length > 0 && daily.every(c => c.done && c.doneMode !== 'steal');
       if (!allProtected) {
         p.streak = Math.max(0, p.streak - 1);
         p.streakIncrementedDate = null;
       }
       if (state.rotation.coopSyncAwardedDate === today) {
-        const p1Daily = getAllPlayerDailies('p1');
-        const p2Daily = getAllPlayerDailies('p2');
+        const p1Daily = getPlayerAssignedDailies('p1');
+        const p2Daily = getPlayerAssignedDailies('p2');
         const bothProtected =
           p1Daily.length > 0 && p1Daily.every(c => c.done && c.doneMode !== 'steal') &&
           p2Daily.length > 0 && p2Daily.every(c => c.done && c.doneMode !== 'steal');
@@ -2073,28 +2032,35 @@
       }
     }
 
-    function applyChoreRewardRollback(award, choreId) {
-      const p = state.players[award.playerId];
-      if (p) {
-        p.lifetimeXp = Math.max(0, p.lifetimeXp - award.xp);
-        p.cycleXp = Math.max(0, p.cycleXp - award.xp);
-        p.gold = Math.max(0, p.gold - award.gold);
-        p.level = getLevelInfo(p.cycleXp).current.level;
-        state.guildBank = Math.max(0, state.guildBank - award.xp);
+    // ---- Strict 10-Pet/Day Cap (Cannot Go Over 10!) ----
+    function petCat(catId, playerId) {
+      const cat = state.cats.find(c => c.id === catId);
+      const p = state.players[playerId];
+      if (!cat || !p) return;
 
-        if (choreId === 'd_poop' || choreId === 'b_litter') {
-          p.stats.litterCount = Math.max(0, p.stats.litterCount - 1);
-        }
-        if (award.mode === 'steal') {
-          p.stats.stealCount = Math.max(0, p.stats.stealCount - 1);
-        }
-        if (award.mode === 'cover') {
-          p.stats.generousCount = Math.max(0, p.stats.generousCount - 1);
-        }
-        if (award.hadSinkInc) {
-          p.stats.sinkStreak = award.prevSinkStreak ?? Math.max(0, p.stats.sinkStreak - 1);
-          p.stats.lastSinkDate = award.prevSinkDate ?? null;
-        }
+      p.petsToday = p.petsToday || 0;
+      if (p.petsToday >= DAILY_CAT_PET_CAP) {
+        showToast(`🐾 ${p.name} reached the ${DAILY_CAT_PET_CAP}/${DAILY_CAT_PET_CAP} daily petting limit!`);
+        return;
+      }
+
+      p.petsToday += 1;
+      cat.petsToday = (cat.petsToday || 0) + 1;
+      cat.totalPets = (cat.totalPets || 0) + 1;
+      awardXpAndGold(playerId, 1, 1, true);
+      showToast(`🐾 ${p.name} petted ${cat.name}! Purr~ (+1 XP · +1g · ${p.petsToday}/${DAILY_CAT_PET_CAP})`);
+      pushLog(`🐾 ${p.name} petted ${cat.name} (+1 XP / +1g)`, playerId, {
+        type: 'cat_pet', catId, playerId, xp: 1, gold: 1
+      });
+
+      saveState();
+      renderHeader();
+      renderQuestBoard();
+
+      const cardEl = document.getElementById(`cat-card-${catId}`);
+      if (cardEl) {
+        cardEl.classList.add('purring');
+        setTimeout(() => cardEl.classList.remove('purring'), 260);
       }
     }
 
@@ -2111,191 +2077,148 @@
       return { xp: Math.round(baseXp * mult), mult, label: mult > 1 ? `${mult}×` : '' };
     }
 
-    // ---- Rotating Daily Chores (3-day cycle) ----
-    function completeDailyChore(choreId, ownerId, actingPlayerId, mode = 'normal') {
-      const def = DAILY_CHORE_CATALOG[choreId];
-      const st = state.dailyChores[choreId];
-      if (!def || !st) return;
+    function applyChoreRewardRollback(award, task) {
+      const p = state.players[award.playerId];
+      if (p) {
+        p.lifetimeXp = Math.max(0, p.lifetimeXp - award.xp);
+        p.cycleXp = Math.max(0, p.cycleXp - award.xp);
+        p.gold = Math.max(0, p.gold - award.gold);
+        p.level = getLevelInfo(p.cycleXp).current.level;
+        state.guildBank = Math.max(0, state.guildBank - award.xp);
 
-      if (mode === 'normal' && st.done) {
-        takeBackDailyChore(choreId, ownerId);
+        if (task.id === 't_poop') p.stats.litterCount = Math.max(0, p.stats.litterCount - 1);
+        if (task.freq === 'monthly') p.stats.bossesThisMonth = Math.max(0, p.stats.bossesThisMonth - 1);
+        if (award.mode === 'steal') p.stats.stealCount = Math.max(0, p.stats.stealCount - 1);
+        if (award.mode === 'cover') p.stats.generousCount = Math.max(0, p.stats.generousCount - 1);
+        if (award.hadSinkInc) {
+          p.stats.sinkStreak = award.prevSinkStreak ?? Math.max(0, p.stats.sinkStreak - 1);
+          p.stats.lastSinkDate = award.prevSinkDate ?? null;
+        }
+      }
+    }
+
+    // ---- Unified Task Completion & Take Back ----
+    window.completeTask = function(taskId, actingPlayerId, mode = 'normal') {
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      const section = state.sections.find(s => s.id === task.sectionId);
+      const ownerId = getSectionOwner(section);
+
+      if (mode === 'normal' && task.done && !task.repeatableMax && task.freq !== 'repeatable') {
+        takeBackTask(taskId);
         return;
       }
-      if (st.done) return;
 
       const actor = state.players[actingPlayerId];
+      if (!actor) return;
       const today = getTodayKey();
-      const { xp: earnedXp, label: multLabel } = computeChoreAward(def.xp, 'daily', actor, mode);
+      const month = getMonthKey();
+
+      if (task.repeatableMax) {
+        if ((task.repeatCount || 0) >= task.repeatableMax) return;
+        task.repeatCount = (task.repeatCount || 0) + 1;
+        task.done = task.repeatCount >= task.repeatableMax;
+        task.doneBy = actingPlayerId;
+        task.doneMode = mode;
+      } else if (task.freq === 'repeatable') {
+        task.doneBy = actingPlayerId;
+        task.doneMode = mode;
+      } else {
+        if (task.done) return;
+        task.done = true;
+        task.doneBy = actingPlayerId;
+        task.doneMode = mode;
+        if (task.freq === 'monthly') task.lastDone = today;
+      }
+
+      const { xp: earnedXp, label: multLabel } = computeChoreAward(task.xp, task.freq, actor, mode);
       const earnedGold = earnedXp;
 
-      st.done = true;
-      st.doneBy = actingPlayerId;
-      st.doneMode = mode;
-
       let hadSinkInc = false, prevSinkStreak = actor.stats.sinkStreak, prevSinkDate = actor.stats.lastSinkDate;
-      actor.stats.completedChoreIds[choreId] = true;
-      if (choreId === 'd_poop') actor.stats.litterCount += 1;
-      if (choreId === 'd_sink' && actor.stats.lastSinkDate !== today) {
+      actor.stats.completedChoreIds[task.id] = true;
+      if (task.id === 't_poop') actor.stats.litterCount += 1;
+      if (task.id === 't_wash_laundry') actor.stats.lastLaundryWashTs = Date.now();
+      if (task.id === 't_put_laundry' && actor.stats.lastLaundryWashTs && (Date.now() - actor.stats.lastLaundryWashTs) <= 24 * 3600 * 1000) {
+        actor.stats.foldedFastCount += 1;
+        actor.stats.lastLaundryWashTs = null;
+      }
+      if (task.id === 't_empty_sink' && actor.stats.lastSinkDate !== today) {
         hadSinkInc = true;
         const yest = new Date(); yest.setDate(yest.getDate() - 1);
         actor.stats.sinkStreak = (actor.stats.lastSinkDate === getTodayKey(yest)) ? actor.stats.sinkStreak + 1 : 1;
         actor.stats.lastSinkDate = today;
       }
+      if (task.freq === 'monthly') {
+        if (actor.stats.bossesMonthKey !== month) { actor.stats.bossesMonthKey = month; actor.stats.bossesThisMonth = 0; }
+        actor.stats.bossesThisMonth += 1;
+      }
       if (mode === 'steal') actor.stats.stealCount += 1;
       if (mode === 'cover') actor.stats.generousCount += 1;
 
-      if (!Array.isArray(st.awardHistory)) st.awardHistory = [];
-      st.awardHistory.push({
+      if (!Array.isArray(task.awardHistory)) task.awardHistory = [];
+      task.awardHistory.push({
         playerId: actingPlayerId, xp: earnedXp, gold: earnedGold, mode,
         hadSinkInc, prevSinkStreak, prevSinkDate
       });
 
       awardXpAndGold(actingPlayerId, earnedXp, earnedGold, true);
 
-      const prefix = mode === 'steal' ? '🦝 STOLE' : mode === 'cover' ? '💛 COVERED' : '🌿';
+      const prefix = mode === 'steal' ? '🦝 STOLE' : mode === 'cover' ? '💛 COVERED' : (section?.icon || '🌿');
       const multNote = multLabel ? ` (${multLabel})` : '';
-      showToast(`${prefix} ${def.name} — ${actor.name} +${earnedXp} XP · +${earnedGold}g${multNote}`);
+      showToast(`${prefix} ${task.name} — ${actor.name} +${earnedXp} XP · +${earnedGold}g${multNote}`, mode === 'normal' && task.freq === 'monthly' ? 'gold' : '');
       pushLog(
-        `${prefix} ${actor.name} completed "${def.name}" (+${earnedXp} XP / +${earnedGold}g${multNote})`,
+        `${prefix} ${actor.name} completed "${task.name}" (+${earnedXp} XP / +${earnedGold}g${multNote})`,
         actingPlayerId,
-        { type: 'daily_chore', choreId, ownerId, playerId: actingPlayerId, xp: earnedXp, gold: earnedGold }
+        { type: 'task', taskId: task.id, playerId: actingPlayerId, xp: earnedXp, gold: earnedGold }
       );
 
-      checkDailyCompletionAndSync(ownerId);
-      evaluateBadges(actingPlayerId);
-      saveState();
-      renderAll();
-    }
-
-    function takeBackDailyChore(choreId, ownerId) {
-      const def = DAILY_CHORE_CATALOG[choreId];
-      const st = state.dailyChores[choreId];
-      if (!def || !st || !st.done) return;
-
-      const award = (Array.isArray(st.awardHistory) && st.awardHistory.length > 0)
-        ? st.awardHistory.pop()
-        : { playerId: st.doneBy || ownerId, xp: def.xp, gold: def.xp, mode: st.doneMode || 'normal' };
-
-      st.done = false;
-      st.doneBy = null;
-      st.doneMode = null;
-
-      applyChoreRewardRollback(award, choreId);
-      rollbackStreakIfNeeded(ownerId);
-
-      const logIdx = state.activityLog.findIndex(
-        l => l.undoData && l.undoData.type === 'daily_chore' && l.undoData.choreId === choreId
-      );
-      if (logIdx !== -1) state.activityLog.splice(logIdx, 1);
-
-      showToast(`↩️ Took back "${def.name}" — refunded ${award.xp} XP · ${award.gold}g`);
-      saveState();
-      renderAll();
-    }
-
-    // ---- Loadout Chores (Weekly / Bi-Weekly / Custom) ----
-    function uncompleteLoadoutChore(loadoutKey, choreId) {
-      const chore = state.loadouts[loadoutKey]?.chores.find(c => c.id === choreId);
-      if (!chore) return;
-
-      const isRepeat = Boolean(chore.repeatableMax);
-      if (isRepeat && (!chore.repeatCount || chore.repeatCount <= 0)) return;
-      if (!isRepeat && !chore.done) return;
-
-      const ownerId = state.rotation.p1Loadout === loadoutKey ? 'p1' : 'p2';
-      let award = null;
-      if (Array.isArray(chore.awardHistory) && chore.awardHistory.length > 0) {
-        award = chore.awardHistory.pop();
-      } else {
-        const fallbackPid = chore.doneBy || ownerId;
-        award = { playerId: fallbackPid, xp: chore.xp, gold: chore.xp, mode: chore.doneMode || 'normal' };
+      if (task.freq === 'daily' && (ownerId === 'p1' || ownerId === 'p2')) {
+        checkDailyCompletionAndSync(ownerId);
       }
-
-      if (isRepeat) {
-        chore.repeatCount = Math.max(0, (chore.repeatCount || 1) - 1);
-        chore.done = chore.repeatCount >= chore.repeatableMax;
-        if (chore.repeatCount === 0) { chore.doneBy = null; chore.doneMode = null; }
-      } else {
-        chore.done = false;
-        chore.doneBy = null;
-        chore.doneMode = null;
-      }
-
-      applyChoreRewardRollback(award, choreId);
-      if (chore.freq === 'daily') rollbackStreakIfNeeded(ownerId);
-
-      const logIdx = state.activityLog.findIndex(
-        l => l.undoData && l.undoData.type === 'loadout_chore' && l.undoData.choreId === choreId && l.undoData.loadoutKey === loadoutKey
-      );
-      if (logIdx !== -1) state.activityLog.splice(logIdx, 1);
-
-      showToast(`↩️ Took back "${chore.name}" — refunded ${award.xp} XP · ${award.gold}g`);
-      saveState();
-      renderAll();
-    }
-
-    function completeLoadoutChore(loadoutKey, choreId, actingPlayerId, mode = 'normal') {
-      const chore = state.loadouts[loadoutKey].chores.find(c => c.id === choreId);
-      if (!chore) return;
-
-      if (mode === 'normal' && chore.done) {
-        uncompleteLoadoutChore(loadoutKey, choreId);
-        return;
-      }
-
-      const ownerId = state.rotation.p1Loadout === loadoutKey ? 'p1' : 'p2';
-      const actor = state.players[actingPlayerId];
-
-      if (chore.repeatableMax) {
-        if (chore.repeatCount >= chore.repeatableMax) return;
-        chore.repeatCount += 1;
-        chore.done = chore.repeatCount >= chore.repeatableMax;
-        chore.doneBy = actingPlayerId;
-        chore.doneMode = mode;
-      } else {
-        if (chore.done) return;
-        chore.done = true;
-        chore.doneBy = actingPlayerId;
-        chore.doneMode = mode;
-      }
-
-      const { xp: earnedXp, label: multLabel } = computeChoreAward(chore.xp, chore.freq, actor, mode);
-      const earnedGold = earnedXp;
-
-      if (!Array.isArray(chore.awardHistory)) chore.awardHistory = [];
-      chore.awardHistory.push({ playerId: actingPlayerId, xp: earnedXp, gold: earnedGold, mode });
-
-      awardXpAndGold(actingPlayerId, earnedXp, earnedGold, true);
-
-      actor.stats.completedChoreIds[chore.id] = true;
-      if (chore.id === 'b_laundry_wash') actor.stats.lastLaundryWashTs = Date.now();
-      if (chore.id === 'b_laundry_put') {
-        if (actor.stats.lastLaundryWashTs && (Date.now() - actor.stats.lastLaundryWashTs) <= 24 * 3600 * 1000) {
-          actor.stats.foldedFastCount += 1;
-          actor.stats.lastLaundryWashTs = null;
-        }
-      }
-      if (mode === 'steal') actor.stats.stealCount += 1;
-      if (mode === 'cover') actor.stats.generousCount += 1;
-
-      const prefix = mode === 'steal' ? '🦝 STOLE' : mode === 'cover' ? '💛 COVERED' : '🌿';
-      const multNote = multLabel ? ` (${multLabel})` : '';
-      showToast(`${prefix} ${chore.name} — ${actor.name} +${earnedXp} XP · +${earnedGold}g${multNote}`);
-
-      pushLog(
-        `${prefix} ${actor.name} completed "${chore.name}" (+${earnedXp} XP / +${earnedGold}g${multNote})`,
-        actingPlayerId,
-        { type: 'loadout_chore', loadoutKey, choreId, playerId: actingPlayerId, xp: earnedXp, gold: earnedGold, wasRepeatable: Boolean(chore.repeatableMax) }
-      );
-
-      if (chore.freq === 'daily') checkDailyCompletionAndSync(ownerId);
       evaluateBadges(actingPlayerId);
 
       saveState();
       renderAll();
-    }
+    };
 
-    // ---- Personal Habits & Daily Focus Quests (exempt from streak multipliers & steal/cover) ----
+    window.takeBackTask = function(taskId) {
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      const section = state.sections.find(s => s.id === task.sectionId);
+      const ownerId = getSectionOwner(section);
+
+      const isRepeatMax = Boolean(task.repeatableMax);
+      if (isRepeatMax && (!task.repeatCount || task.repeatCount <= 0)) return;
+      if (!isRepeatMax && task.freq !== 'repeatable' && !task.done) return;
+
+      const award = (Array.isArray(task.awardHistory) && task.awardHistory.length > 0)
+        ? task.awardHistory.pop()
+        : { playerId: task.doneBy || (ownerId === 'p1' || ownerId === 'p2' ? ownerId : 'p1'), xp: task.xp, gold: task.xp, mode: task.doneMode || 'normal' };
+
+      if (isRepeatMax) {
+        task.repeatCount = Math.max(0, (task.repeatCount || 1) - 1);
+        task.done = task.repeatCount >= task.repeatableMax;
+        if (task.repeatCount === 0) { task.doneBy = null; task.doneMode = null; }
+      } else if (task.freq !== 'repeatable') {
+        task.done = false;
+        task.doneBy = null;
+        task.doneMode = null;
+      }
+
+      applyChoreRewardRollback(award, task);
+      if (task.freq === 'daily' && (ownerId === 'p1' || ownerId === 'p2')) {
+        rollbackStreakIfNeeded(ownerId);
+      }
+
+      const logIdx = state.activityLog.findIndex(l => l.undoData && l.undoData.type === 'task' && l.undoData.taskId === taskId);
+      if (logIdx !== -1) state.activityLog.splice(logIdx, 1);
+
+      showToast(`↩️ Took back "${task.name}" — refunded ${award.xp} XP · ${award.gold}g`);
+      saveState();
+      renderAll();
+    };
+
+    // ---- Personal Habits & Daily Focus Quests ----
     function toggleHabit(playerId, habitId, delta = 1) {
       const list = state.habits[playerId] || [];
       const h = list.find(item => item.id === habitId);
@@ -2341,219 +2264,49 @@
       renderAll();
     }
 
-    // ---- Daily Cat Play (10 min) in Woodland Cat Nook ----
-    function completeDailyCatPlay(playerId) {
-      if (state.dailyCatPlay.done) return;
-      const p = state.players[playerId];
-      if (!p) return;
-      state.dailyCatPlay = { done: true, doneBy: playerId, award: { playerId, xp: 10, gold: 10 } };
-      awardXpAndGold(playerId, 10, 10, true);
-      showToast(`🧶 ${p.name} played with the cats for 10 min! (+10 XP · +10g)`);
-      pushLog(`🧶 ${p.name} played with the cats (10 min) (+10 XP / +10g)`, playerId, null);
-      saveState();
-      renderAll();
+    // ---- Family CC Daily Email Digest ----
+    function buildDailyEmailText() {
+      const p1 = state.players.p1;
+      const p2 = state.players.p2;
+      const todayLabel = new Date().toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
+      const p1Dailies = getPlayerAssignedDailies('p1');
+      const p2Dailies = getPlayerAssignedDailies('p2');
+      const sharedDailies = state.tasks.filter(t => t.freq === 'daily' && getSectionOwner(state.sections.find(s => s.id === t.sectionId)) === 'shared');
+
+      const fmt = (list) => list.map(t => `  - [${t.done ? 'x' : ' '}] ${t.name} (${t.xp} XP)`).join('\n') || '  (none)';
+      return [
+        `Woodland Quest — Daily Tasks for ${todayLabel}`,
+        '',
+        `${p1.name}'s Daily Quests (Loadout ${getPlayerLoadoutKey('p1')}):`,
+        fmt(p1Dailies),
+        '',
+        `${p2.name}'s Daily Quests (Loadout ${getPlayerLoadoutKey('p2')}):`,
+        fmt(p2Dailies),
+        '',
+        `Shared Daily Tasks (Either Player):`,
+        fmt(sharedDailies),
+        '',
+        `Steal-a-Chore cutoff: ${formatCutoffTime()}`,
+        `Open Dashboard: https://prhernandez21.github.io/woodland-quest-dashboard/`
+      ].join('\n');
     }
 
-    function undoDailyCatPlay() {
-      if (!state.dailyCatPlay.done) return;
-      const a = state.dailyCatPlay.award || { playerId: state.dailyCatPlay.doneBy, xp: 10, gold: 10 };
-      const p = a.playerId ? state.players[a.playerId] : null;
-      if (p) {
-        p.lifetimeXp = Math.max(0, p.lifetimeXp - a.xp);
-        p.cycleXp = Math.max(0, p.cycleXp - a.xp);
-        p.gold = Math.max(0, p.gold - a.gold);
-        p.level = getLevelInfo(p.cycleXp).current.level;
-        state.guildBank = Math.max(0, state.guildBank - a.xp);
-      }
-      state.dailyCatPlay = { done: false, doneBy: null, award: null };
-      showToast(`↩️ Unchecked "Play with the cats (10 min)" — refunded ${a.xp} XP · ${a.gold}g`);
-      saveState();
-      renderAll();
-    }
-
-    // ---- Shared Daily Dinner (Either Player, Everyday) ----
-    window.completeDailyDinner = function(playerId) {
-      if (state.dailyDinner && state.dailyDinner.done) return;
-      const p = state.players[playerId];
-      if (!p) return;
-      state.dailyDinner = { done: true, doneBy: playerId, award: { playerId, xp: 25, gold: 25 } };
-      awardXpAndGold(playerId, 25, 25, true);
-      showToast(`🍽️ ${p.name} made dinner! (+25 XP · +25g)`, 'success');
-      pushLog(`🍽️ ${p.name} made dinner (+25 XP / +25g)`, playerId, null);
-      saveState();
-      renderAll();
+    window.emailDailyTasks = function() {
+      const to = (state.settings.familyCcEmail || '').trim();
+      const todayLabel = new Date().toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+      const subject = `Woodland Quest — Today's Tasks (${todayLabel})`;
+      const body = buildDailyEmailText();
+      window.location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     };
 
-    window.undoDailyDinner = function() {
-      if (!state.dailyDinner || !state.dailyDinner.done) return;
-      const a = state.dailyDinner.award || { playerId: state.dailyDinner.doneBy, xp: 25, gold: 25 };
-      const p = a.playerId ? state.players[a.playerId] : null;
-      if (p) {
-        p.lifetimeXp = Math.max(0, p.lifetimeXp - a.xp);
-        p.cycleXp = Math.max(0, p.cycleXp - a.xp);
-        p.gold = Math.max(0, p.gold - a.gold);
-        p.level = getLevelInfo(p.cycleXp).current.level;
-        state.guildBank = Math.max(0, state.guildBank - a.xp);
-      }
-      state.dailyDinner = { done: false, doneBy: null, award: null };
-      showToast(`↩️ Took back "Make Dinner" — refunded ${a.xp} XP · ${a.gold}g`);
-      saveState();
-      renderAll();
-    };
-
-    // ---- Custom Sections & Tasks (User-Created in Settings) ----
-    window.addCustomSection = function() {
-      const titleEl = document.getElementById('newSectionTitle');
-      const iconEl = document.getElementById('newSectionIcon');
-      const cadenceEl = document.getElementById('newSectionCadence');
-      const title = titleEl ? titleEl.value.trim() : '';
-      if (!title) { showToast('Enter a section name first!'); return; }
-      if (!Array.isArray(state.customSections)) state.customSections = [];
-      state.customSections.push({
-        id: 'sec_' + Date.now(),
-        title,
-        icon: iconEl ? iconEl.value : '🌿',
-        cadence: cadenceEl ? cadenceEl.value : 'daily',
-        tasks: []
-      });
-      saveState();
-      renderAll();
-      showToast(`🗂️ Created new section "${title}"!`, 'success');
-    };
-
-    window.deleteCustomSection = function(secId) {
-      state.customSections = (state.customSections || []).filter(s => s.id !== secId);
-      saveState();
-      renderAll();
-      showToast('Removed custom section.');
-    };
-
-    window.addCustomSectionTask = function(secId) {
-      const sec = (state.customSections || []).find(s => s.id === secId);
-      if (!sec) return;
-      const nameEl = document.getElementById(`secTaskName_${secId}`);
-      const xpEl = document.getElementById(`secTaskXp_${secId}`);
-      const name = nameEl ? nameEl.value.trim() : '';
-      const xp = parseInt(xpEl ? xpEl.value : '15', 10) || 15;
-      if (!name) return;
-      if (!Array.isArray(sec.tasks)) sec.tasks = [];
-      sec.tasks.push({ id: 'st_' + Date.now(), name, xp, done: false, doneBy: null, awardHistory: [] });
-      saveState();
-      renderAll();
-      showToast(`✨ Added "${name}" to ${sec.title}!`);
-    };
-
-    window.deleteCustomSectionTask = function(secId, taskId) {
-      const sec = (state.customSections || []).find(s => s.id === secId);
-      if (!sec) return;
-      sec.tasks = (sec.tasks || []).filter(t => t.id !== taskId);
-      saveState();
-      renderAll();
-    };
-
-    window.completeCustomSectionTask = function(secId, taskId, playerId) {
-      const sec = (state.customSections || []).find(s => s.id === secId);
-      const task = sec?.tasks?.find(t => t.id === taskId);
-      const p = state.players[playerId];
-      if (!sec || !task || !p) return;
-      if (sec.cadence !== 'repeatable' && task.done) return;
-
-      awardXpAndGold(playerId, task.xp, task.xp, true);
-      if (!Array.isArray(task.awardHistory)) task.awardHistory = [];
-      task.awardHistory.push({ playerId, xp: task.xp, gold: task.xp });
-
-      if (sec.cadence !== 'repeatable') {
-        task.done = true;
-        task.doneBy = playerId;
+    window.copyDailyTasks = function() {
+      const text = buildDailyEmailText();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('📋 Copied today\'s task list for Family CC!', 'success'));
       } else {
-        task.doneBy = playerId;
+        showToast('Use Email Family CC button to send today\'s tasks!');
       }
-
-      showToast(`${sec.icon} ${p.name} completed "${task.name}" (+${task.xp} XP · +${task.xp}g)`, 'success');
-      pushLog(`${sec.icon} ${p.name} completed "${task.name}" in ${sec.title} (+${task.xp} XP / +${task.xp}g)`, playerId, null);
-      saveState();
-      renderAll();
     };
-
-    window.undoCustomSectionTask = function(secId, taskId) {
-      const sec = (state.customSections || []).find(s => s.id === secId);
-      const task = sec?.tasks?.find(t => t.id === taskId);
-      if (!sec || !task) return;
-      const a = (Array.isArray(task.awardHistory) && task.awardHistory.length > 0)
-        ? task.awardHistory.pop()
-        : (task.done ? { playerId: task.doneBy, xp: task.xp, gold: task.xp } : null);
-      if (!a) return;
-
-      const p = a.playerId ? state.players[a.playerId] : null;
-      if (p) {
-        p.lifetimeXp = Math.max(0, p.lifetimeXp - a.xp);
-        p.cycleXp = Math.max(0, p.cycleXp - a.xp);
-        p.gold = Math.max(0, p.gold - a.gold);
-        p.level = getLevelInfo(p.cycleXp).current.level;
-        state.guildBank = Math.max(0, state.guildBank - a.xp);
-      }
-      task.done = false;
-      task.doneBy = null;
-      showToast(`↩️ Took back "${task.name}" — refunded ${a.xp} XP · ${a.gold}g`);
-      saveState();
-      renderAll();
-    };
-
-    function undoBossBattle(bossId) {
-      const boss = state.bossBattles.find(b => b.id === bossId);
-      if (!boss || !boss.doneThisMonth) return;
-      const pid = boss.lastDoneBy;
-      const p = pid ? state.players[pid] : null;
-      if (p) {
-        p.lifetimeXp = Math.max(0, p.lifetimeXp - boss.xp);
-        p.cycleXp = Math.max(0, p.cycleXp - boss.xp);
-        p.gold = Math.max(0, p.gold - boss.xp);
-        p.level = getLevelInfo(p.cycleXp).current.level;
-        p.stats.bossesThisMonth = Math.max(0, p.stats.bossesThisMonth - 1);
-        state.guildBank = Math.max(0, state.guildBank - boss.xp);
-      }
-      boss.doneThisMonth = false;
-      const logIdx = state.activityLog.findIndex(l => l.undoData && l.undoData.type === 'boss' && l.undoData.bossId === bossId);
-      if (logIdx !== -1) state.activityLog.splice(logIdx, 1);
-      showToast(`↩️ Unchecked Boss "${boss.name}" — refunded ${boss.xp} XP · ${boss.xp}g`);
-      saveState();
-      renderAll();
-    }
-
-    function claimBossBattle(bossId, playerId) {
-      const boss = state.bossBattles.find(b => b.id === bossId);
-      if (!boss || boss.doneThisMonth) return;
-      const p = state.players[playerId];
-      const month = getMonthKey();
-
-      boss.doneThisMonth = true;
-      boss.lastDone = getTodayKey();
-      boss.lastDoneBy = playerId;
-
-      awardXpAndGold(playerId, boss.xp, boss.xp, true);
-      p.stats.completedChoreIds[boss.id] = true;
-      if (p.stats.bossesMonthKey !== month) { p.stats.bossesMonthKey = month; p.stats.bossesThisMonth = 0; }
-      p.stats.bossesThisMonth += 1;
-
-      showToast(`🍄 Boss Defeated! ${p.name} claimed "${boss.name}" (+${boss.xp} XP / +${boss.xp}g)`, 'gold');
-      pushLog(`🍄 ${p.name} defeated Boss "${boss.name}" (+${boss.xp} XP / +${boss.xp}g)`, playerId, { type: 'boss', bossId, playerId, xp: boss.xp, gold: boss.xp });
-
-      evaluateBadges(playerId);
-      saveState();
-      renderAll();
-    }
-
-    function claimSideQuest(sqId, playerId) {
-      const sq = state.sideQuests.find(s => s.id === sqId);
-      if (!sq) return;
-      const p = state.players[playerId];
-      awardXpAndGold(playerId, sq.xp, sq.xp, true);
-      showToast(`✨ ${p.name} completed "${sq.name}" (+${sq.xp} XP / +${sq.xp}g)`);
-      pushLog(`✨ ${p.name} completed Side Quest "${sq.name}" (+${sq.xp} XP / +${sq.xp}g)`, playerId, { type: 'side_quest', playerId, xp: sq.xp, gold: sq.xp });
-      evaluateBadges(playerId);
-      saveState();
-      renderAll();
-    }
 
     function activateStreakShield(playerId) {
       const p = state.players[playerId];
@@ -2575,9 +2328,7 @@
       p.shieldActiveDate = getTodayKey();
       pushLog(`🛡️ ${p.name} activated a Streak Shield for today`, playerId, null);
       showToast(`🛡️ Streak Shield active for ${p.name}!`, 'success');
-      closeModal();
-      saveState();
-      renderAll();
+      closeModal(); saveState(); renderAll();
     };
 
     function triggerPrestige(playerId) {
@@ -2606,15 +2357,10 @@
       closeModal(); saveState(); renderAll();
     };
 
-    /* ========================================================================
-       Wardrobe Buy & Equip Logic
-       ======================================================================== */
     function isWardrobeItemUnlocked(player, item) {
       const lv = getLevelInfo(player.cycleXp).current.level;
       const effectiveLevel = player.prestige > 0 ? 10 : lv;
-      if (item.costGold === 0) {
-        return effectiveLevel >= item.reqLevel;
-      }
+      if (item.costGold === 0) return effectiveLevel >= item.reqLevel;
       return player.wardrobe.owned.includes(item.id);
     }
 
@@ -2626,24 +2372,20 @@
       const lv = getLevelInfo(p.cycleXp).current.level;
       const effectiveLevel = p.prestige > 0 ? 10 : lv;
 
-      // XP-locked milestone item
       if (item.costGold === 0 && effectiveLevel < item.reqLevel) {
         const reqLv = LEVELS.find(l => l.level === item.reqLevel);
         showToast(`🔒 Reach Level ${item.reqLevel} (${reqLv.xp.toLocaleString()} XP) to unlock "${item.name}"!`);
         return;
       }
 
-      // Already owned / unlocked -> equip!
       if (isWardrobeItemUnlocked(p, item)) {
         p.wardrobe.equipped[item.slot] = item.id;
         delete wardrobePreview[item.slot];
-        saveState();
-        renderAll();
+        saveState(); renderAll();
         showToast(`✨ ${p.name} equipped "${item.name}"!`);
         return;
       }
 
-      // Buy with Gold
       if (p.gold < item.costGold) {
         showToast(`Not enough Gold! ${p.name} has ${p.gold}g, needs ${item.costGold}g.`);
         return;
@@ -2655,13 +2397,9 @@
       delete wardrobePreview[item.slot];
       pushLog(`🧥 ${p.name} bought & equipped "${item.name}" (-${item.costGold}g)`, playerId, null);
       showToast(`🧥 ${p.name} bought "${item.name}" for ${item.costGold}g!`, 'gold');
-      saveState();
-      renderAll();
+      saveState(); renderAll();
     };
 
-    /* ========================================================================
-       Prize Shop, Log & Undo
-       ======================================================================== */
     function openRedeemModal(prizeId) {
       const prize = state.prizes.find(pr => pr.id === prizeId);
       if (!prize) return;
@@ -2769,12 +2507,8 @@
       const u = state.activityLog[idx].undoData;
       if (!u) return;
 
-      if (u.type === 'daily_chore') {
-        takeBackDailyChore(u.choreId, u.ownerId);
-        return;
-      }
-      if (u.type === 'loadout_chore') {
-        uncompleteLoadoutChore(u.loadoutKey, u.choreId);
+      if (u.type === 'task') {
+        takeBackTask(u.taskId);
         return;
       }
 
@@ -2787,10 +2521,7 @@
         state.guildBank = Math.max(0, state.guildBank - u.xp);
       }
 
-      if (u.type === 'boss') {
-        const boss = state.bossBattles.find(b => b.id === u.bossId);
-        if (boss) { boss.doneThisMonth = false; if (p) p.stats.bossesThisMonth = Math.max(0, p.stats.bossesThisMonth - 1); }
-      } else if (u.type === 'cat_pet') {
+      if (u.type === 'cat_pet') {
         if (p) p.petsToday = Math.max(0, (p.petsToday || 1) - 1);
         const cat = state.cats.find(c => c.id === u.catId);
         if (cat) { cat.petsToday = Math.max(0, (cat.petsToday || 1) - 1); cat.totalPets = Math.max(0, (cat.totalPets || 1) - 1); }
@@ -3193,79 +2924,70 @@
     /* ========================================================================
        CALENDAR, RETROACTIVE TASK BACKFILL & GOOGLE CALENDAR EMBED
        ======================================================================== */
-    function getCycleIndexForDate(dateKey) {
-      if (state.historyByDate && state.historyByDate[dateKey] && typeof state.historyByDate[dateKey].cycleIndex === 'number') {
-        return state.historyByDate[dateKey].cycleIndex;
-      }
-      const todayStr = getTodayKey();
-      const t0 = new Date(todayStr + 'T12:00:00');
-      const t1 = new Date(dateKey + 'T12:00:00');
-      const diffDays = Math.round((t1 - t0) / 86400000);
-      const baseIdx = state.rotation.dailyCycleIndex || 0;
-      return (((baseIdx + diffDays) % 3) + 3) % 3;
-    }
-
     function getDayData(dateKey) {
       const todayKey = getTodayKey();
       if (dateKey === todayKey) {
+        const liveSnap = {};
+        state.tasks.filter(t => t.freq === 'daily').forEach(t => {
+          liveSnap[t.id] = { done: t.done, doneBy: t.doneBy, doneMode: t.doneMode, awardHistory: t.awardHistory || [] };
+        });
         return {
           isToday: true,
-          cycleIndex: state.rotation.dailyCycleIndex || 0,
-          dailyChores: state.dailyChores,
-          habits: state.habits,
-          dailyCatPlay: state.dailyCatPlay
+          p1Loadout: state.rotation.p1Loadout,
+          dailySnap: liveSnap,
+          habits: state.habits
         };
       }
       if (!state.historyByDate) state.historyByDate = {};
       if (!state.historyByDate[dateKey]) {
         state.historyByDate[dateKey] = {
-          cycleIndex: getCycleIndexForDate(dateKey),
-          dailyChores: createDefaultDailyChoreStates(),
-          habits: createDefaultHabits(),
-          dailyCatPlay: { done: false, doneBy: null, award: null }
+          p1Loadout: state.rotation.p1Loadout,
+          dailySnap: {},
+          habits: createDefaultHabits()
         };
       }
       return Object.assign({ isToday: false }, state.historyByDate[dateKey]);
     }
 
-    window.togglePastDailyChore = function(dateKey, choreId, ownerId, actingPlayerId, mode = 'normal') {
+    window.togglePastDailyChore = function(dateKey, taskId, ownerId, actingPlayerId, mode = 'normal') {
       if (dateKey === getTodayKey()) {
-        if (mode === 'takeback') takeBackDailyChore(choreId, ownerId);
-        else completeDailyChore(choreId, ownerId, actingPlayerId, mode);
+        if (mode === 'takeback') takeBackTask(taskId);
+        else completeTask(taskId, actingPlayerId, mode);
         return;
       }
       const rec = getDayData(dateKey);
-      const def = DAILY_CHORE_CATALOG[choreId];
-      if (!def) return;
-      if (!rec.dailyChores[choreId]) rec.dailyChores[choreId] = { done: false, doneBy: null, doneMode: null, awardHistory: [] };
-      const st = rec.dailyChores[choreId];
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      if (!rec.dailySnap) rec.dailySnap = {};
+      if (!rec.dailySnap[taskId]) rec.dailySnap[taskId] = { done: false, doneBy: null, doneMode: null, awardHistory: [] };
+      const st = rec.dailySnap[taskId];
 
       if (mode === 'takeback' || (mode === 'normal' && st.done)) {
         if (!st.done) return;
         const award = (Array.isArray(st.awardHistory) && st.awardHistory.length > 0)
           ? st.awardHistory.pop()
-          : { playerId: st.doneBy || ownerId, xp: def.xp, gold: def.xp, mode: st.doneMode || 'normal' };
+          : { playerId: st.doneBy || ownerId, xp: task.xp, gold: task.xp, mode: st.doneMode || 'normal' };
         st.done = false;
         st.doneBy = null;
         st.doneMode = null;
-        applyChoreRewardRollback(award, choreId);
-        showToast(`↩️ Updated ${dateKey}: unchecked "${def.name}" (-${award.xp} XP / -${award.gold}g)`);
+        applyChoreRewardRollback(award, task);
+        showToast(`↩️ Updated ${dateKey}: unchecked "${task.name}" (-${award.xp} XP / -${award.gold}g)`);
       } else {
         if (st.done) return;
         const actor = state.players[actingPlayerId];
-        const { xp: earnedXp, label: multLabel } = computeChoreAward(def.xp, 'daily', actor, mode);
+        const { xp: earnedXp, label: multLabel } = computeChoreAward(task.xp, 'daily', actor, mode);
         st.done = true;
         st.doneBy = actingPlayerId;
         st.doneMode = mode;
         if (!Array.isArray(st.awardHistory)) st.awardHistory = [];
         st.awardHistory.push({ playerId: actingPlayerId, xp: earnedXp, gold: earnedXp, mode });
         awardXpAndGold(actingPlayerId, earnedXp, earnedXp, true);
-        actor.stats.completedChoreIds[choreId] = true;
-        if (choreId === 'd_poop') actor.stats.litterCount += 1;
+        actor.stats.completedChoreIds[taskId] = true;
+        if (taskId === 't_poop') actor.stats.litterCount += 1;
         if (mode === 'cover') actor.stats.generousCount += 1;
         if (mode === 'steal') actor.stats.stealCount += 1;
-        showToast(`📅 Backfilled ${dateKey}: ${actor.name} "${def.name}" (+${earnedXp} XP · +${earnedXp}g${multLabel ? ` ${multLabel}` : ''})`, 'success');
-        pushLog(`📅 Backfilled (${dateKey}) ${actor.name}: "${def.name}" (+${earnedXp} XP / +${earnedXp}g)`, actingPlayerId, null);
+        showToast(`📅 Backfilled ${dateKey}: ${actor.name} "${task.name}" (+${earnedXp} XP · +${earnedXp}g${multLabel ? ` ${multLabel}` : ''})`, 'success');
+        pushLog(`📅 Backfilled (${dateKey}) ${actor.name}: "${task.name}" (+${earnedXp} XP / +${earnedXp}g)`, actingPlayerId, null);
         evaluateBadges(actingPlayerId);
       }
 
@@ -3318,6 +3040,7 @@
     };
 
     let calendarWeekOffset = 0;
+    let settingsSectionFilter = 'ALL';
 
     function extractGoogleCalendarSources(raw) {
       if (!raw || !raw.trim()) return [];
@@ -3408,7 +3131,6 @@
       const today = new Date();
       const sunday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - today.getDay() + (calendarWeekOffset * 7));
       const todayKey = getTodayKey(today);
-      // Select Sunday of that week (or Today if returning to current week)
       const targetKey = calendarWeekOffset === 0 ? todayKey : getTodayKey(sunday);
       if (targetKey <= todayKey) selectedDateKey = targetKey;
       renderCalendar();
@@ -3428,11 +3150,8 @@
     function renderCalendar() {
       const today = new Date();
       const todayKey = getTodayKey(today);
-      const p1 = state.players.p1;
-      const p2 = state.players.p2;
       const dowNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-      // Build the 7-day strip (Sun -> Sat) for the selected week
       const weekStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - today.getDay() + (calendarWeekOffset * 7));
       const weekEnd = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6);
       const rangeLabel = `${weekStart.toLocaleDateString([], { month: 'short', day: 'numeric' })} – ${weekEnd.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}`;
@@ -3445,17 +3164,17 @@
         const isFuture = dk > todayKey;
         const isSelected = dk === selectedDateKey;
 
-        let p1Done = 0, p1Total = 4, p2Done = 0, p2Total = 2;
+        let p1Done = 0, p1Total = 0, p2Done = 0, p2Total = 0;
         if (!isFuture) {
-          const snap = isToday
-            ? { cycleIndex: state.rotation.dailyCycleIndex || 0, dailyChores: state.dailyChores }
-            : (state.historyByDate && state.historyByDate[dk]);
-          if (snap) {
-            const rot = DAILY_ROTATION_CYCLE[(snap.cycleIndex || 0) % 3];
-            p1Total = rot.p1.length;
-            p2Total = rot.p2.length;
-            p1Done = rot.p1.filter(id => snap.dailyChores?.[id]?.done).length;
-            p2Done = rot.p2.filter(id => snap.dailyChores?.[id]?.done).length;
+          const rec = isToday ? getDayData(todayKey) : (state.historyByDate && state.historyByDate[dk]);
+          const loadoutForDay = rec?.p1Loadout || state.rotation.p1Loadout;
+          const p1Tasks = getPlayerAssignedDailies('p1', dObj, loadoutForDay);
+          const p2Tasks = getPlayerAssignedDailies('p2', dObj, loadoutForDay);
+          p1Total = p1Tasks.length;
+          p2Total = p2Tasks.length;
+          if (rec && rec.dailySnap) {
+            p1Done = p1Tasks.filter(t => rec.dailySnap[t.id]?.done).length;
+            p2Done = p2Tasks.filter(t => rec.dailySnap[t.id]?.done).length;
           }
         }
 
@@ -3467,42 +3186,41 @@
             </div>
             ${!isFuture ? `
               <div class="cal-badges tabular">
-                <span class="cal-mini-pill p1">${p1Done === p1Total ? '✓' : `${p1Done}/${p1Total}`}</span>
-                <span class="cal-mini-pill p2">${p2Done === p2Total ? '✓' : `${p2Done}/${p2Total}`}</span>
+                <span class="cal-mini-pill p1">${p1Total > 0 && p1Done === p1Total ? '✓' : `${p1Done}/${p1Total}`}</span>
+                <span class="cal-mini-pill p2">${p2Total > 0 && p2Done === p2Total ? '✓' : `${p2Done}/${p2Total}`}</span>
               </div>
             ` : `<div class="chore-note" style="font-size:11px;">Upcoming</div>`}
           </button>
         `;
       }
 
-      // Build Selected Day Inspector / Retroactive Editor
       const dayData = getDayData(selectedDateKey);
-      const rot = DAILY_ROTATION_CYCLE[(dayData.cycleIndex || 0) % 3];
+      const selectedDateObj = new Date(selectedDateKey + 'T12:00:00');
       const coverMult = Number(state.settings.coverMultiplier) || 1.25;
-      const prettyDate = new Date(selectedDateKey + 'T12:00:00').toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
+      const prettyDate = selectedDateObj.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
+      const selIsWeekend = isWeekendDate(selectedDateObj);
 
       const renderDayPlayerBlock = (pid) => {
         const pl = state.players[pid];
         const otherId = pid === 'p1' ? 'p2' : 'p1';
-        const choreIds = rot[pid] || [];
-        const selectedIsSunday = new Date(selectedDateKey + 'T12:00:00').getDay() === 0;
+        const assignedTasks = getPlayerAssignedDailies(pid, selectedDateObj, dayData.p1Loadout);
+        const selectedIsSunday = selectedDateObj.getDay() === 0;
         const habits = (dayData.habits?.[pid] || []).filter(h => !h.sundayOnly || selectedIsSunday);
 
-        const choresHtml = choreIds.map(cid => {
-          const def = DAILY_CHORE_CATALOG[cid];
-          const st = dayData.dailyChores?.[cid] || { done: false };
-          const covXp = Math.round(def.xp * coverMult);
+        const choresHtml = assignedTasks.map(task => {
+          const st = dayData.dailySnap?.[task.id] || { done: false };
+          const covXp = Math.round(task.xp * coverMult);
           return `
             <div class="habit-row ${st.done ? 'completed' : ''}">
-              <button class="habit-check-btn" onclick="togglePastDailyChore('${selectedDateKey}', '${cid}', '${pid}', '${pid}', '${st.done ? 'takeback' : 'normal'}')">${st.done ? '✓' : ''}</button>
-              <div class="chore-info" style="cursor:pointer;" onclick="togglePastDailyChore('${selectedDateKey}', '${cid}', '${pid}', '${pid}', '${st.done ? 'takeback' : 'normal'}')">
-                <div class="chore-title" style="font-size:14px;">${escapeHtml(def.name)}</div>
-                <div class="chore-note">${st.done ? (st.doneMode === 'cover' ? `Covered by ${escapeHtml(state.players[st.doneBy]?.name || '')}` : st.doneMode === 'steal' ? `Stolen by ${escapeHtml(state.players[st.doneBy]?.name || '')}` : 'Completed') : `+${def.xp} XP`}</div>
+              <button class="habit-check-btn" onclick="togglePastDailyChore('${selectedDateKey}', '${task.id}', '${pid}', '${pid}', '${st.done ? 'takeback' : 'normal'}')">${st.done ? '✓' : ''}</button>
+              <div class="chore-info" style="cursor:pointer;" onclick="togglePastDailyChore('${selectedDateKey}', '${task.id}', '${pid}', '${pid}', '${st.done ? 'takeback' : 'normal'}')">
+                <div class="chore-title" style="font-size:14px;">${escapeHtml(task.name)}</div>
+                <div class="chore-note">${st.done ? (st.doneMode === 'cover' ? `Covered by ${escapeHtml(state.players[st.doneBy]?.name || '')}` : st.doneMode === 'steal' ? `Stolen by ${escapeHtml(state.players[st.doneBy]?.name || '')}` : 'Completed') : `+${task.xp} XP`}</div>
               </div>
               ${st.done ? `
-                <button class="takeback-btn" onclick="togglePastDailyChore('${selectedDateKey}', '${cid}', '${pid}', '${pid}', 'takeback')">↩️ Undo</button>
+                <button class="takeback-btn" onclick="togglePastDailyChore('${selectedDateKey}', '${task.id}', '${pid}', '${pid}', 'takeback')">↩️ Undo</button>
               ` : `
-                <button class="cover-btn" onclick="togglePastDailyChore('${selectedDateKey}', '${cid}', '${pid}', '${otherId}', 'cover')">Cover (+${covXp})</button>
+                <button class="cover-btn" onclick="togglePastDailyChore('${selectedDateKey}', '${task.id}', '${pid}', '${otherId}', 'cover')">Cover (+${covXp})</button>
               `}
             </div>
           `;
@@ -3564,7 +3282,7 @@
           <div style="margin-top:6px;">
             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
               <strong style="font-size:16px;">📝 ${prettyDate}</strong>
-              <span class="cycle-pill">Rotation Day ${(dayData.cycleIndex % 3) + 1} of 3 ${dayData.isToday ? '· Today' : '· Backfill Mode'}</span>
+              <span class="cycle-pill">${selIsWeekend ? 'Weekend Mode' : 'Weekday Mode'} · ${dayData.isToday ? 'Today' : 'Backfill Mode'}</span>
             </div>
             <div class="day-editor-split">
               ${renderDayPlayerBlock('p1')}
@@ -3632,20 +3350,20 @@
     function renderCatCorner() {
       const p1 = state.players.p1;
       const p2 = state.players.p2;
-      const p1Left = Math.max(0, DAILY_CAT_PET_CAP - (p1.petsToday || 0));
-      const p2Left = Math.max(0, DAILY_CAT_PET_CAP - (p2.petsToday || 0));
-      const cp = state.dailyCatPlay || { done: false, doneBy: null };
-      const dn = state.dailyDinner || { done: false, doneBy: null };
+      const p1Pets = p1.petsToday || 0;
+      const p2Pets = p2.petsToday || 0;
+      const p1Maxed = p1Pets >= DAILY_CAT_PET_CAP;
+      const p2Maxed = p2Pets >= DAILY_CAT_PET_CAP;
 
       return `
         <div class="cat-corner">
-          <div class="cat-corner-intro">
+          <div class="cat-corner-intro" style="flex:1;">
             <span style="font-size:24px;">🐾</span>
             <div>
-              <div class="cat-corner-title">Woodland Cat Nook &amp; Shared Dailies</div>
+              <div class="cat-corner-title">Woodland Cat Nook · YUCA &amp; JEFE</div>
               <div class="cat-corner-sub tabular">
-                Pet the orange kitties for <strong>+1 XP</strong>!
-                (${escapeHtml(p1.name)}: ${p1Left}/${DAILY_CAT_PET_CAP} · ${escapeHtml(p2.name)}: ${p2Left}/${DAILY_CAT_PET_CAP} left today)
+                Pet the orange kitties for <strong>+1 XP</strong> (strict cap: ${DAILY_CAT_PET_CAP}/day each) ·
+                ${escapeHtml(p1.name)}: <strong>${p1Pets}/${DAILY_CAT_PET_CAP}</strong> · ${escapeHtml(p2.name)}: <strong>${p2Pets}/${DAILY_CAT_PET_CAP}</strong>
               </div>
             </div>
           </div>
@@ -3658,39 +3376,20 @@
                   <span class="cat-pets-count tabular">♥ ${cat.petsToday || 0} today</span>
                 </div>
                 <div class="pet-btn-group">
-                  <button class="pet-btn p1" onclick="petCat('${cat.id}', 'p1')">${escapeHtml(p1.name)} +1</button>
-                  <button class="pet-btn p2" onclick="petCat('${cat.id}', 'p2')">${escapeHtml(p2.name)} +1</button>
+                  <button class="pet-btn p1" onclick="petCat('${cat.id}', 'p1')" ${p1Maxed ? 'disabled style="opacity:0.45;cursor:not-allowed;"' : ''}>${p1Maxed ? 'Max 10/10' : `${escapeHtml(p1.name)} +1`}</button>
+                  <button class="pet-btn p2" onclick="petCat('${cat.id}', 'p2')" ${p2Maxed ? 'disabled style="opacity:0.45;cursor:not-allowed;"' : ''}>${p2Maxed ? 'Max 10/10' : `${escapeHtml(p2.name)} +1`}</button>
                 </div>
               </div>
             `).join('')}
 
             <div class="cat-mini-card" style="border-style:dashed;">
-              <div class="cat-meta" style="min-width:110px;">
-                <span class="cat-name">🍽️ Make Dinner</span>
-                <span class="cat-pets-count">${dn.done ? `✓ ${escapeHtml(state.players[dn.doneBy]?.name || 'Done')}` : 'Daily · +25 XP'}</span>
+              <div class="cat-meta" style="min-width:118px;">
+                <span class="cat-name">📧 Family CC</span>
+                <span class="cat-pets-count">${state.settings.familyCcEmail ? escapeHtml(state.settings.familyCcEmail) : 'Set email in Settings'}</span>
               </div>
               <div class="pet-btn-group">
-                ${dn.done ? `
-                  <button class="takeback-btn" onclick="undoDailyDinner()">↩️ Take Back</button>
-                ` : `
-                  <button class="pet-btn p1" onclick="completeDailyDinner('p1')">${escapeHtml(p1.name)}</button>
-                  <button class="pet-btn p2" onclick="completeDailyDinner('p2')">${escapeHtml(p2.name)}</button>
-                `}
-              </div>
-            </div>
-
-            <div class="cat-mini-card" style="border-style:dashed;">
-              <div class="cat-meta" style="min-width:110px;">
-                <span class="cat-name">🧶 Play w/ Cats</span>
-                <span class="cat-pets-count">${cp.done ? `✓ ${escapeHtml(state.players[cp.doneBy]?.name || 'Done')}` : '10 min · +10 XP'}</span>
-              </div>
-              <div class="pet-btn-group">
-                ${cp.done ? `
-                  <button class="takeback-btn" onclick="undoDailyCatPlay()">↩️ Take Back</button>
-                ` : `
-                  <button class="pet-btn p1" onclick="completeDailyCatPlay('p1')">${escapeHtml(p1.name)}</button>
-                  <button class="pet-btn p2" onclick="completeDailyCatPlay('p2')">${escapeHtml(p2.name)}</button>
-                `}
+                <button class="pet-btn p1" onclick="emailDailyTasks()" title="Open email draft with today's tasks">Send</button>
+                <button class="pet-btn p2" onclick="copyDailyTasks()" title="Copy today's task list">Copy</button>
               </div>
             </div>
           </div>
@@ -3702,44 +3401,42 @@
       const stealOpen = isStealWindowOpen();
       const p1Lk = getPlayerLoadoutKey('p1');
       const p2Lk = getPlayerLoadoutKey('p2');
-      const cycleDayNum = ((state.rotation.dailyCycleIndex || 0) % DAILY_ROTATION_CYCLE.length) + 1;
       const coverMult = Number(state.settings.coverMultiplier) || 1.25;
       const stealMult = Number(state.settings.stealMultiplier) || 1.5;
+      const weekendNow = isWeekendDate();
 
       const renderColumn = (pid, lk) => {
         const p = state.players[pid];
         const otherId = pid === 'p1' ? 'p2' : 'p1';
         const other = state.players[otherId];
-        const loadout = state.loadouts[lk];
-        const rotatingDailies = getPlayerRotatingDailies(pid);
-        const { customDaily, weekly } = getVisibleChores(lk);
-        const allDaily = [...rotatingDailies, ...customDaily];
+        const loadoutSec = state.sections.find(s => s.id === `loadout_${lk}`);
+        const extraOwnedSecs = state.sections.filter(s => s.id !== `loadout_${lk}` && s.id !== 'monthly_bounties' && s.id !== 'side_quests' && getSectionOwner(s) === pid);
+        const allDaily = getPlayerAssignedDailies(pid);
+        const weekly = getPlayerAssignedWeeklies(pid);
         const dailyProtectedCount = allDaily.filter(c => c.done && c.doneMode !== 'steal').length;
         const allDailyProtected = allDaily.length > 0 && dailyProtectedCount === allDaily.length;
         const mult = getStreakInfo(p.streak).mult;
         const isTodaySunday = new Date().getDay() === 0;
         const playerHabits = (state.habits[pid] || []).filter(h => !h.sundayOnly || isTodaySunday);
 
+        const dailyAssignedXp = allDaily.reduce((s, c) => s + c.xp, 0);
+        const minXpTarget = pid === 'p1'
+          ? (Number(state.settings.p1DailyMinXp) || 45)
+          : (weekendNow ? (Number(state.settings.p2WeekendMinXp) || 55) : (Number(state.settings.p2WeekdayMinXp) || 35));
+        const weeklyTotalXp = weekly.filter(c => c.freq === 'weekly').reduce((s, c) => s + c.xp, 0);
+
         const renderChore = (c, isDailySection) => {
-          const isRotating = Boolean(c.isRotatingDaily);
           const isStealable = isDailySection && !c.done && stealOpen;
           const displayXp = isDailySection ? Math.round(c.xp * mult) : c.xp;
           const coverXp = Math.round(c.xp * coverMult);
           const stealXp = Math.round(c.xp * stealMult);
           const isRepeat = Boolean(c.repeatableMax);
+          const sec = state.sections.find(s => s.id === c.sectionId);
 
-          const completeCall = isRotating
-            ? `completeDailyChore('${c.id}', '${pid}', '${pid}', 'normal')`
-            : `completeLoadoutChore('${lk}', '${c.id}', '${pid}', 'normal')`;
-          const coverCall = isRotating
-            ? `completeDailyChore('${c.id}', '${pid}', '${otherId}', 'cover')`
-            : `completeLoadoutChore('${lk}', '${c.id}', '${otherId}', 'cover')`;
-          const stealCall = isRotating
-            ? `completeDailyChore('${c.id}', '${pid}', '${otherId}', 'steal')`
-            : `completeLoadoutChore('${lk}', '${c.id}', '${otherId}', 'steal')`;
-          const takeBackCall = isRotating
-            ? `takeBackDailyChore('${c.id}', '${pid}')`
-            : `uncompleteLoadoutChore('${lk}', '${c.id}')`;
+          const completeCall = `completeTask('${c.id}', '${pid}', 'normal')`;
+          const coverCall = `completeTask('${c.id}', '${otherId}', 'cover')`;
+          const stealCall = `completeTask('${c.id}', '${otherId}', 'steal')`;
+          const takeBackCall = `takeBackTask('${c.id}')`;
 
           let statusPill = '';
           if (c.done && c.doneMode === 'cover') {
@@ -3755,9 +3452,11 @@
                 <div class="chore-title">${escapeHtml(c.name)}</div>
                 <div class="chore-note">
                   ${statusPill}
+                  ${sec && sec.id !== `loadout_${lk}` ? `<span class="repeat-pill">${escapeHtml(sec.icon || '🌿')} ${escapeHtml(sec.title)}</span> ` : ''}
                   ${isRepeat ? `<span class="repeat-pill tabular">${c.repeatCount || 0} / ${c.repeatableMax} this week</span> ` : ''}
                   ${c.freq === 'biweekly' ? '<span class="repeat-pill">Bi-Weekly</span> ' : ''}
-                  ${escapeHtml(c.note)}
+                  ${c.weekendOnly ? '<span class="repeat-pill">Weekend</span> ' : ''}
+                  ${escapeHtml(c.note || '')}
                 </div>
               </div>
               <div class="chore-right">
@@ -3806,12 +3505,16 @@
           `;
         }).join('');
 
+        const modeNote = pid === 'p2'
+          ? (weekendNow ? 'Weekend Mode: Expanded!' : `Mon–Fri Cap: ${state.settings.p2WeekdayMaxTasks || 3} tasks`)
+          : 'Swaps Every Sunday';
+
         return `
           <div class="loadout-column ${pid}-col">
             <div class="loadout-header">
               <div class="loadout-title-group">
-                <span class="loadout-owner-tag ${pid}-text">${renderMiniPlayerAvatar(p)} ${escapeHtml(p.name)} · Weekly Loadout ${lk}</span>
-                <span class="loadout-name">${escapeHtml(loadout.name)}</span>
+                <span class="loadout-owner-tag ${pid}-text">${renderMiniPlayerAvatar(p)} ${escapeHtml(p.name)} · Loadout ${lk}${extraOwnedSecs.length > 0 ? ` + ${extraOwnedSecs.map(s => escapeHtml(s.title)).join(', ')}` : ''}</span>
+                <span class="loadout-name">${escapeHtml(loadoutSec?.title || `Loadout ${lk}`)}</span>
               </div>
               <span class="daily-progress-pill tabular ${allDailyProtected ? 'all-done' : ''}">
                 ${allDailyProtected ? '✓ All Dailies Done' : `Dailies: ${dailyProtectedCount}/${allDaily.length}`}
@@ -3820,10 +3523,10 @@
 
             <div>
               <div class="section-heading">
-                <span>Daily Quests ${mult > 1 ? `(${mult}× Streak)` : ''}</span>
-                <span class="cycle-pill">Day ${cycleDayNum} of 3 · Rotates Midnight</span>
+                <span>Daily Quests (${dailyAssignedXp} XP · Min ${minXpTarget} XP)${mult > 1 ? ` · ${mult}×` : ''}</span>
+                <span class="cycle-pill">${modeNote}</span>
               </div>
-              <div class="chore-list">${allDaily.map(c => renderChore(c, true)).join('')}</div>
+              <div class="chore-list">${allDaily.length > 0 ? allDaily.map(c => renderChore(c, true)).join('') : '<div class="chore-note">No daily chores assigned. Add or move tasks in Settings.</div>'}</div>
             </div>
 
             <div>
@@ -3836,10 +3539,10 @@
 
             <div>
               <div class="section-heading">
-                <span>Weekly Quests (Loadout ${lk} · ${weekly.filter(c => c.freq === 'weekly').reduce((s, c) => s + c.xp, 0)} XP)</span>
+                <span>Weekly Quests (${weeklyTotalXp} XP)</span>
                 <span>Swaps Sunday Night</span>
               </div>
-              <div class="chore-list">${weekly.map(c => renderChore(c, false)).join('')}</div>
+              <div class="chore-list">${weekly.length > 0 ? weekly.map(c => renderChore(c, false)).join('') : '<div class="chore-note">No weekly chores assigned.</div>'}</div>
             </div>
           </div>
         `;
@@ -3847,34 +3550,38 @@
 
       const p1 = state.players.p1;
       const p2 = state.players.p2;
-      const customSectionsHtml = (state.customSections || []).map(sec => {
-        const cadenceLabel = sec.cadence === 'daily' ? 'Resets Daily' : sec.cadence === 'weekly' ? 'Resets Weekly' : 'Repeatable Anytime';
-        const tasksHtml = (sec.tasks || []).length === 0
-          ? `<div class="chore-note" style="padding:8px 0;">No tasks yet — add tasks to this section in <strong>Settings</strong>.</div>`
+      const sharedSections = state.sections.filter(s => s.mode === 'shared' && s.id !== 'monthly_bounties' && s.id !== 'side_quests');
+      const sharedSectionsHtml = sharedSections.map(sec => {
+        const secTasks = state.tasks.filter(t => t.sectionId === sec.id && (!t.weekendOnly || weekendNow));
+        const tasksHtml = secTasks.length === 0
+          ? `<div class="chore-note" style="padding:8px 0;">No tasks yet — add tasks to <strong>${escapeHtml(sec.title)}</strong> in <strong>Settings</strong>.</div>`
           : `<div class="bounty-grid">
-              ${sec.tasks.map(t => `
-                <div class="bounty-card ${t.done ? 'claimed' : ''}">
-                  <div>
-                    <div class="bounty-top">
-                      <span class="status-pill">${cadenceLabel}</span>
-                      <span class="xp-tag tabular">+${t.xp} XP · ${t.xp}g</span>
+              ${secTasks.map(t => {
+                const isRep = t.freq === 'repeatable';
+                return `
+                  <div class="bounty-card ${t.done && !isRep ? 'claimed' : ''}">
+                    <div>
+                      <div class="bounty-top">
+                        <span class="status-pill">${t.freq}</span>
+                        <span class="xp-tag tabular">+${t.xp} XP · ${t.xp}g</span>
+                      </div>
+                      <div class="chore-title" style="margin-top:8px;">${escapeHtml(t.name)}</div>
+                      ${t.doneBy ? `<div class="chore-note" style="margin-top:4px;">${t.done ? '✓ Completed' : 'Last done'} by ${escapeHtml(state.players[t.doneBy]?.name || '')}</div>` : (t.note ? `<div class="chore-note" style="margin-top:4px;">${escapeHtml(t.note)}</div>` : '')}
                     </div>
-                    <div class="chore-title" style="margin-top:8px;">${escapeHtml(t.name)}</div>
-                    ${t.doneBy ? `<div class="chore-note" style="margin-top:4px;">${t.done ? '✓ Completed' : 'Last done'} by ${escapeHtml(state.players[t.doneBy]?.name || '')}</div>` : ''}
+                    ${t.done && !isRep ? `
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                        <span style="font-weight:800;color:var(--success);font-size:13.5px;">✓ Done</span>
+                        <button class="takeback-btn" onclick="takeBackTask('${t.id}')">↩️ Take Back</button>
+                      </div>
+                    ` : `
+                      <div class="bounty-actions">
+                        <button class="claim-btn p1" onclick="completeTask('${t.id}', 'p1', 'normal')">${renderMiniPlayerAvatar(p1)} ${escapeHtml(p1.name)}</button>
+                        <button class="claim-btn p2" onclick="completeTask('${t.id}', 'p2', 'normal')">${renderMiniPlayerAvatar(p2)} ${escapeHtml(p2.name)}</button>
+                      </div>
+                    `}
                   </div>
-                  ${t.done ? `
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                      <span style="font-weight:800;color:var(--success);font-size:13.5px;">✓ Done</span>
-                      <button class="takeback-btn" onclick="undoCustomSectionTask('${sec.id}', '${t.id}')">↩️ Take Back</button>
-                    </div>
-                  ` : `
-                    <div class="bounty-actions">
-                      <button class="claim-btn p1" onclick="completeCustomSectionTask('${sec.id}', '${t.id}', 'p1')">${renderMiniPlayerAvatar(p1)} ${escapeHtml(p1.name)}</button>
-                      <button class="claim-btn p2" onclick="completeCustomSectionTask('${sec.id}', '${t.id}', 'p2')">${renderMiniPlayerAvatar(p2)} ${escapeHtml(p2.name)}</button>
-                    </div>
-                  `}
-                </div>
-              `).join('')}
+                `;
+              }).join('')}
             </div>`;
 
         return `
@@ -3882,7 +3589,7 @@
             <div class="card-header-row">
               <div>
                 <h2 class="card-title">${escapeHtml(sec.icon || '🌿')} ${escapeHtml(sec.title)}</h2>
-                <p class="card-subtitle">Custom Section · ${cadenceLabel} · Either player can claim</p>
+                <p class="card-subtitle">Shared Section · Either player can claim · Switch mode anytime in Settings</p>
               </div>
             </div>
             ${tasksHtml}
@@ -3901,62 +3608,74 @@
           ${renderColumn('p1', p1Lk)}
           ${renderColumn('p2', p2Lk)}
         </div>
-        ${customSectionsHtml}
+        ${sharedSectionsHtml}
       `;
     }
 
     function renderBountyBoard() {
       const p1 = state.players.p1;
       const p2 = state.players.p2;
+      const monthlyBounties = state.tasks.filter(t => t.sectionId === 'monthly_bounties' || (t.freq === 'monthly' && t.sectionId !== 'side_quests'));
+      const sideQuests = state.tasks.filter(t => t.sectionId === 'side_quests');
 
-      const bossHtml = state.bossBattles.map(b => `
-        <div class="bounty-card ${b.doneThisMonth ? 'claimed' : ''}">
-          <div>
-            <div class="bounty-top">
-              <span class="status-pill ${b.status === 'Core' ? 'core' : ''}">${b.status} Boss</span>
-              <span class="xp-tag tabular">+${b.xp} XP · ${b.xp}g</span>
+      const bossHtml = monthlyBounties.length === 0
+        ? `<div class="chore-note">No monthly bounties yet. Add or edit them in Settings!</div>`
+        : monthlyBounties.map(b => `
+          <div class="bounty-card ${b.done ? 'claimed' : ''}">
+            <div>
+              <div class="bounty-top">
+                <span class="status-pill core">Monthly Bounty</span>
+                <span class="xp-tag tabular">+${b.xp} XP · ${b.xp}g</span>
+              </div>
+              <div class="chore-title" style="margin-top:8px;">${escapeHtml(b.name)}</div>
+              <div class="chore-note" style="margin-top:4px;">${b.lastDone ? `Last cleared: ${b.lastDone} by ${escapeHtml(state.players[b.doneBy]?.name || '')}` : 'Not cleared yet this month'}</div>
             </div>
-            <div class="chore-title" style="margin-top:8px;">${escapeHtml(b.name)}</div>
-            <div class="chore-note" style="margin-top:4px;">${b.lastDone ? `Last cleared: ${b.lastDone} by ${escapeHtml(state.players[b.lastDoneBy]?.name || '')}` : 'Not cleared yet this month'}</div>
+            ${b.done ? `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <span style="font-weight:800;color:var(--success);font-size:13.5px;">✓ Defeated this month</span>
+                <button class="takeback-btn" onclick="takeBackTask('${b.id}')">↩️ Take Back</button>
+              </div>
+            ` : `
+              <div class="bounty-actions">
+                <button class="claim-btn p1" onclick="completeTask('${b.id}', 'p1', 'normal')">${renderMiniPlayerAvatar(p1)} ${escapeHtml(p1.name)}</button>
+                <button class="claim-btn p2" onclick="completeTask('${b.id}', 'p2', 'normal')">${renderMiniPlayerAvatar(p2)} ${escapeHtml(p2.name)}</button>
+              </div>
+            `}
           </div>
-          ${b.doneThisMonth ? `
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-              <span style="font-weight:800;color:var(--success);font-size:13.5px;">✓ Defeated this month</span>
-              <button class="undo-btn" onclick="undoBossBattle('${b.id}')">Undo</button>
+        `).join('');
+
+      const sqHtml = sideQuests.length === 0
+        ? `<div class="chore-note">No bonus side quests yet. Add them in Settings!</div>`
+        : sideQuests.map(s => `
+          <div class="bounty-card">
+            <div>
+              <div class="bounty-top">
+                <span class="status-pill">Repeatable</span>
+                <span class="xp-tag tabular">+${s.xp} XP · ${s.xp}g</span>
+              </div>
+              <div class="chore-title" style="margin-top:8px;">${escapeHtml(s.name)}</div>
+              <div class="chore-note" style="margin-top:4px;">${escapeHtml(s.note || 'Repeatable anytime')}</div>
             </div>
-          ` : `
             <div class="bounty-actions">
-              <button class="claim-btn p1" onclick="claimBossBattle('${b.id}', 'p1')">${renderMiniPlayerAvatar(p1)} ${escapeHtml(p1.name)}</button>
-              <button class="claim-btn p2" onclick="claimBossBattle('${b.id}', 'p2')">${renderMiniPlayerAvatar(p2)} ${escapeHtml(p2.name)}</button>
+              <button class="claim-btn p1" onclick="completeTask('${s.id}', 'p1', 'normal')">${renderMiniPlayerAvatar(p1)} ${escapeHtml(p1.name)}</button>
+              <button class="claim-btn p2" onclick="completeTask('${s.id}', 'p2', 'normal')">${renderMiniPlayerAvatar(p2)} ${escapeHtml(p2.name)}</button>
             </div>
-          `}
-        </div>
-      `).join('');
-
-      const sqHtml = state.sideQuests.map(s => `
-        <div class="bounty-card">
-          <div>
-            <div class="bounty-top">
-              <span class="status-pill">Repeatable</span>
-              <span class="xp-tag tabular">+${s.xp} XP · ${s.xp}g</span>
-            </div>
-            <div class="chore-title" style="margin-top:8px;">${escapeHtml(s.name)}</div>
-            <div class="chore-note" style="margin-top:4px;">${escapeHtml(s.note)}</div>
           </div>
-          <div class="bounty-actions">
-            <button class="claim-btn p1" onclick="claimSideQuest('${s.id}', 'p1')">${renderMiniPlayerAvatar(p1)} ${escapeHtml(p1.name)}</button>
-            <button class="claim-btn p2" onclick="claimSideQuest('${s.id}', 'p2')">${renderMiniPlayerAvatar(p2)} ${escapeHtml(p2.name)}</button>
-          </div>
-        </div>
-      `).join('');
+        `).join('');
 
       document.getElementById('view-bounties').innerHTML = `
         <div class="section-card">
-          <div class="card-header-row"><div><h2 class="card-title">🍄 Monthly Boss Battles</h2><p class="card-subtitle">Unassigned deep cleans. Either player can claim them once per month.</p></div></div>
+          <div class="card-header-row">
+            <div><h2 class="card-title">🍄 Monthly Boss Battles</h2><p class="card-subtitle">Unassigned deep cleans. Either player can claim them once per month.</p></div>
+            <button class="secondary-btn" onclick="openSettingsForSection('monthly_bounties')">⚙️ Edit Bounties</button>
+          </div>
           <div class="bounty-grid">${bossHtml}</div>
         </div>
         <div class="section-card">
-          <div class="card-header-row"><div><h2 class="card-title">✨ Bonus Side Quests</h2><p class="card-subtitle">Flexible, repeatable household missions claimable anytime.</p></div></div>
+          <div class="card-header-row">
+            <div><h2 class="card-title">✨ Bonus Side Quests</h2><p class="card-subtitle">Flexible, repeatable household missions claimable anytime.</p></div>
+            <button class="secondary-btn" onclick="openSettingsForSection('side_quests')">⚙️ Edit Side Quests</button>
+          </div>
           <div class="bounty-grid">${sqHtml}</div>
         </div>
       `;
@@ -4030,7 +3749,7 @@
         case 'dynamic_duo': return { cur: Math.min(7, Math.min(p.streak, other.streak)), max: 7 };
         case 'generous_partner': return { cur: Math.min(1, p.stats.generousCount), max: 1 };
         case 'jack_of_all': {
-          const allIds = [...Object.keys(DAILY_CHORE_CATALOG), ...state.loadouts.A.chores.map(c => c.id), ...state.loadouts.B.chores.map(c => c.id), ...state.bossBattles.map(b => b.id)];
+          const allIds = state.tasks.filter(t => t.freq !== 'repeatable').map(t => t.id);
           return { cur: allIds.filter(id => p.stats.completedChoreIds[id]).length, max: allIds.length };
         }
         case 'early_bird': return { cur: p.badges.early_bird ? 1 : 0, max: 1 };
@@ -4101,6 +3820,21 @@
 
     window.setTrophyPlayer = function(pid) { trophyPlayer = pid; renderTrophyRoom(); };
 
+    window.setSettingsSectionFilter = function(secId) {
+      settingsSectionFilter = secId;
+      renderSettings();
+    };
+
+    window.openSettingsForSection = function(secId) {
+      settingsSectionFilter = secId;
+      switchTab('settings');
+    };
+
+    function getSectionModeValue(sec) {
+      if (sec.mode === 'weekly_swap') return `weekly_swap:${sec.swapSlot || 'A'}`;
+      return sec.mode || 'shared';
+    }
+
     function renderSettings() {
       const p1 = state.players.p1;
       const p2 = state.players.p2;
@@ -4124,12 +3858,10 @@
         </div>
       `;
 
-      const renderChoreAdminList = (lk) => state.loadouts[lk].chores.map(c => `
-        <div class="admin-item">
-          <div><strong>${escapeHtml(c.name)}</strong><span class="chore-note"> · ${c.freq} · ${c.xp} XP</span></div>
-          <button class="undo-btn" onclick="deleteChore('${lk}', '${c.id}')">Remove</button>
-        </div>
-      `).join('');
+      const filteredTasks = state.tasks.filter(t => settingsSectionFilter === 'ALL' || t.sectionId === settingsSectionFilter);
+      const sectionOptionsHtml = (selectedId) => state.sections.map(s =>
+        `<option value="${s.id}" ${s.id === selectedId ? 'selected' : ''}>${escapeHtml(s.icon || '🌿')} ${escapeHtml(s.title)}</option>`
+      ).join('');
 
       document.getElementById('view-settings').innerHTML = `
         <div class="settings-grid">
@@ -4148,37 +3880,53 @@
           </div>
 
           <div class="section-card">
-            <h2 class="card-title" style="margin-bottom:10px;">⚙️ Rules &amp; Rotation Controls</h2>
+            <h2 class="card-title" style="margin-bottom:10px;">⚙️ Rules, Daily Min XP &amp; Family CC</h2>
             <div class="toggle-row">
               <div>
-                <strong>Daily Chore Rotation (3-Day Cycle)</strong>
-                <div class="chore-note">Currently: <strong>Day ${((state.rotation.dailyCycleIndex || 0) % DAILY_ROTATION_CYCLE.length) + 1} of 3</strong> (auto-advances at midnight)</div>
+                <strong>Weekly Loadout Rotation (Swaps Sunday)</strong>
+                <div class="chore-note">${escapeHtml(p1.name)}: Loadout ${state.rotation.p1Loadout} · ${escapeHtml(p2.name)}: Loadout ${state.rotation.p1Loadout === 'A' ? 'B' : 'A'} (Dailies reset at midnight &amp; stay all week)</div>
               </div>
-              <button class="primary-btn" onclick="advanceDailyRotation()">🔄 Advance Daily Rotation</button>
+              <button class="primary-btn" onclick="manualSwapLoadouts()">🔄 Swap Now</button>
             </div>
             <div class="toggle-row">
               <div><strong>Steal-a-Chore Cutoff Time</strong><div class="chore-note">Incomplete dailies become stealable after this time (default 9:30 PM).</div></div>
               <input type="time" value="${cutoffVal}" onchange="updateStealCutoff(this.value)" />
             </div>
             <div class="toggle-row">
-              <div><strong>Covered Task Multiplier</strong><div class="chore-note">Voluntarily covering before cutoff (protects partner's streak).</div></div>
-              <input type="number" step="0.05" min="1" max="3" value="${Number(state.settings.coverMultiplier || 1.25)}" onchange="updateCoverMultiplier(this.value)" style="width:88px;" />
+              <div><strong>Covered / Stolen Multipliers</strong><div class="chore-note">Cover (protects streak) vs Steal (no streak protection).</div></div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <input type="number" step="0.05" min="1" max="3" value="${Number(state.settings.coverMultiplier || 1.25)}" onchange="updateCoverMultiplier(this.value)" style="width:74px;" title="Covered Multiplier" />
+                <input type="number" step="0.05" min="1" max="3" value="${Number(state.settings.stealMultiplier || 1.5)}" onchange="updateStealMultiplier(this.value)" style="width:74px;" title="Stolen Multiplier" />
+              </div>
             </div>
             <div class="toggle-row">
-              <div><strong>Stolen Task Multiplier</strong><div class="chore-note">Stealing after cutoff (does NOT protect partner's streak).</div></div>
-              <input type="number" step="0.05" min="1" max="3" value="${Number(state.settings.stealMultiplier || 1.5)}" onchange="updateStealMultiplier(this.value)" style="width:88px;" />
+              <div><strong>${escapeHtml(p1.name)} Daily Min XP</strong><div class="chore-note">Minimum daily XP assigned to ${escapeHtml(p1.name)} each day.</div></div>
+              <input type="number" min="10" max="300" step="5" value="${Number(state.settings.p1DailyMinXp || 45)}" onchange="updateDailyTarget('p1DailyMinXp', this.value)" style="width:82px;" />
             </div>
             <div class="toggle-row">
-              <div><strong>5-Day Streak Milestone Bonus</strong><div class="chore-note">Award +50 bonus XP &amp; Gold on hitting a 5-day streak.</div></div>
-              <input type="checkbox" ${state.settings.fiveDayMilestoneBonus ? 'checked' : ''} onchange="toggleFiveDayBonus(this.checked)" style="width:24px;height:24px;" />
+              <div><strong>${escapeHtml(p2.name)} Mon–Fri Cap &amp; Min XP</strong><div class="chore-note">Max tasks (default 3) &amp; Min XP on workdays.</div></div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <input type="number" min="1" max="10" value="${Number(state.settings.p2WeekdayMaxTasks || 3)}" onchange="updateDailyTarget('p2WeekdayMaxTasks', this.value)" style="width:66px;" title="Mon-Fri Max Tasks" />
+                <input type="number" min="10" max="300" step="5" value="${Number(state.settings.p2WeekdayMinXp || 35)}" onchange="updateDailyTarget('p2WeekdayMinXp', this.value)" style="width:76px;" title="Mon-Fri Min XP" />
+              </div>
             </div>
             <div class="toggle-row">
-              <div><strong>Bi-Weekly Bed Sheets Week</strong><div class="chore-note">Currently: <strong>${state.settings.biWeeklyActive ? 'Active (Shown)' : 'Off Week (Hidden)'}</strong></div></div>
-              <button class="secondary-btn" onclick="toggleBiWeekly()">Toggle</button>
+              <div><strong>${escapeHtml(p2.name)} Weekend Min XP (Sat–Sun)</strong><div class="chore-note">Expanded weekend task pool when not working.</div></div>
+              <input type="number" min="10" max="300" step="5" value="${Number(state.settings.p2WeekendMinXp || 55)}" onchange="updateDailyTarget('p2WeekendMinXp', this.value)" style="width:82px;" />
             </div>
             <div class="toggle-row">
-              <div><strong>Manual Weekly Loadout Swap</strong><div class="chore-note">${escapeHtml(p1.name)} has Loadout ${state.rotation.p1Loadout} · ${escapeHtml(p2.name)} has Loadout ${state.rotation.p1Loadout === 'A' ? 'B' : 'A'}</div></div>
-              <button class="secondary-btn" onclick="manualSwapLoadouts()">🔄 Swap Weekly</button>
+              <div><strong>📧 Family CC Email</strong><div class="chore-note">Used by 1-tap "Send" button for daily task digest emails.</div></div>
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+                <input type="email" placeholder="family@example.com" value="${escapeHtml(state.settings.familyCcEmail || '')}" onchange="updateFamilyCcEmail(this.value)" style="width:185px;" />
+                <button class="secondary-btn" onclick="emailDailyTasks()" style="min-height:36px;padding:6px 10px;">Send</button>
+              </div>
+            </div>
+            <div class="toggle-row">
+              <div><strong>5-Day Streak Milestone &amp; Bi-Weekly Sheets</strong><div class="chore-note">Bi-weekly sheets: <strong>${state.settings.biWeeklyActive ? 'Active' : 'Off Week'}</strong></div></div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <label style="display:flex;align-items:center;gap:4px;font-size:12px;"><input type="checkbox" ${state.settings.fiveDayMilestoneBonus ? 'checked' : ''} onchange="toggleFiveDayBonus(this.checked)" style="width:18px;height:18px;" /> +50g</label>
+                <button class="secondary-btn" onclick="toggleBiWeekly()" style="min-height:36px;padding:6px 10px;">Toggle Sheets</button>
+              </div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
               <button class="secondary-btn" onclick="refreshAppCache()">↻ Refresh App</button>
@@ -4188,32 +3936,122 @@
             </div>
           </div>
 
-          <div class="section-card">
-            <h2 class="card-title" style="margin-bottom:10px;">📋 Manage Loadout Chores</h2>
-            <div class="form-row">
-              <input id="newChoreName" placeholder="New chore name..." style="flex:2;min-width:160px;" />
-              <input id="newChoreXp" type="number" value="20" min="5" max="500" style="width:82px;" />
+          <div class="section-card" style="grid-column:1 / -1;">
+            <h2 class="card-title" style="margin-bottom:6px;">🗂️ Manage Sections &amp; Loadout Categories (Includes "The Bois" + Custom Sections)</h2>
+            <p class="card-subtitle" style="margin-bottom:12px;">Choose whether any section switches weekly (Loadout A / B), is shared (Either Player), or assigned to one player. Add your own sections below!</p>
+            <div class="form-row" style="margin-bottom:14px;">
+              <select id="newSectionIcon" style="width:74px;">
+                <option value="🌿">🌿</option>
+                <option value="🐾">🐾</option>
+                <option value="🍽️">🍽️</option>
+                <option value="🏡">🏡</option>
+                <option value="📚">📚</option>
+                <option value="🚗">🚗</option>
+                <option value="🪴">🪴</option>
+                <option value="✨">✨</option>
+              </select>
+              <input id="newSectionTitle" placeholder="New section name (e.g. Garden, Car Care)..." style="flex:2;min-width:170px;" />
+              <select id="newSectionMode">
+                <option value="shared">Either Player (Shared)</option>
+                <option value="weekly_swap:A">Switches Weekly (w/ Loadout A)</option>
+                <option value="weekly_swap:B">Switches Weekly (w/ Loadout B)</option>
+                <option value="p1">${escapeHtml(p1.name)} Only</option>
+                <option value="p2">${escapeHtml(p2.name)} Only</option>
+              </select>
+              <button class="primary-btn" onclick="addNewSection()">+ Add Section</button>
             </div>
-            <div class="form-row">
-              <select id="newChoreLoadout"><option value="A">Loadout A (Kitchen &amp; Floors)</option><option value="B">Loadout B (Cats, Bath &amp; Fabrics)</option></select>
-              <select id="newChoreFreq"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="biweekly">Bi-Weekly</option></select>
-              <button class="primary-btn" onclick="addCustomChore()">+ Add</button>
+
+            <div class="admin-list" style="max-height:290px;">
+              ${state.sections.map(sec => {
+                const count = state.tasks.filter(t => t.sectionId === sec.id).length;
+                const modeVal = getSectionModeValue(sec);
+                return `
+                  <div class="admin-item" style="flex-wrap:wrap;">
+                    <div style="display:flex;align-items:center;gap:8px;min-width:180px;flex:1;">
+                      <strong>${escapeHtml(sec.icon || '🌿')} ${escapeHtml(sec.title)}</strong>
+                      <span class="chore-note tabular">(${count} tasks)</span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                      <select onchange="updateSectionMode('${sec.id}', this.value)" style="min-height:36px;padding:4px 8px;font-size:13px;">
+                        <option value="weekly_swap:A" ${modeVal === 'weekly_swap:A' ? 'selected' : ''}>Switches Weekly (Slot A)</option>
+                        <option value="weekly_swap:B" ${modeVal === 'weekly_swap:B' ? 'selected' : ''}>Switches Weekly (Slot B)</option>
+                        <option value="shared" ${modeVal === 'shared' ? 'selected' : ''}>Either Player (Shared)</option>
+                        <option value="p1" ${modeVal === 'p1' ? 'selected' : ''}>${escapeHtml(p1.name)} Only</option>
+                        <option value="p2" ${modeVal === 'p2' ? 'selected' : ''}>${escapeHtml(p2.name)} Only</option>
+                      </select>
+                      ${!sec.builtin ? `<button class="undo-btn" onclick="deleteSection('${sec.id}')">Delete</button>` : ''}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
             </div>
-            <div style="margin-top:14px;font-weight:800;font-size:13px;color:var(--text-secondary);">Loadout A (${state.loadouts.A.chores.length})</div>
-            <div class="admin-list">${renderChoreAdminList('A')}</div>
-            <div style="margin-top:14px;font-weight:800;font-size:13px;color:var(--text-secondary);">Loadout B (${state.loadouts.B.chores.length})</div>
-            <div class="admin-list">${renderChoreAdminList('B')}</div>
           </div>
 
-          <div class="section-card">
-            <h2 class="card-title" style="margin-bottom:10px;">✨ Optional Chore Pool &amp; Custom Prizes</h2>
-            <div class="admin-list" style="max-height:210px;margin-bottom:16px;">
+          <div class="section-card" style="grid-column:1 / -1;">
+            <h2 class="card-title" style="margin-bottom:6px;">📋 Universal Task, Loadout &amp; Monthly Bounty Editor (${state.tasks.length} total)</h2>
+            <p class="card-subtitle" style="margin-bottom:12px;">Edit the name, XP, section/loadout, frequency, or weekend-only flag of ANY task or Monthly Bounty in the entire dashboard.</p>
+
+            <div class="form-row" style="margin-bottom:12px;padding:12px;border-radius:12px;background:var(--bg-surface-2);">
+              <input id="newTaskName" placeholder="Add new task or bounty name..." style="flex:2;min-width:170px;" />
+              <input id="newTaskXp" type="number" value="15" min="1" max="1000" style="width:76px;" title="XP / Gold" />
+              <select id="newTaskSection">${sectionOptionsHtml(settingsSectionFilter === 'ALL' ? 'loadout_A' : settingsSectionFilter)}</select>
+              <select id="newTaskFreq">
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="biweekly">Bi-Weekly</option>
+                <option value="monthly">Monthly Bounty</option>
+                <option value="repeatable">Repeatable</option>
+              </select>
+              <label style="display:flex;align-items:center;gap:4px;font-size:12.5px;font-weight:700;">
+                <input id="newTaskWeekend" type="checkbox" style="width:18px;height:18px;" /> Weekend Only
+              </label>
+              <button class="primary-btn" onclick="addNewTask()">+ Add Task</button>
+            </div>
+
+            <div class="filter-bar" style="margin-bottom:12px;">
+              <button class="filter-pill ${settingsSectionFilter === 'ALL' ? 'active' : ''}" onclick="setSettingsSectionFilter('ALL')">All (${state.tasks.length})</button>
+              ${state.sections.map(sec => {
+                const cnt = state.tasks.filter(t => t.sectionId === sec.id).length;
+                return `<button class="filter-pill ${settingsSectionFilter === sec.id ? 'active' : ''}" onclick="setSettingsSectionFilter('${sec.id}')">${escapeHtml(sec.icon || '🌿')} ${escapeHtml(sec.title)} (${cnt})</button>`;
+              }).join('')}
+            </div>
+
+            <div class="admin-list" style="max-height:460px;">
+              ${filteredTasks.map(t => `
+                <div class="admin-item" style="flex-wrap:wrap;gap:6px;">
+                  <input type="text" value="${escapeHtml(t.name)}" onchange="updateTaskField('${t.id}', 'name', this.value)" style="flex:2;min-width:165px;min-height:36px;padding:6px 10px;font-size:13.5px;font-weight:700;" />
+                  <input type="number" min="1" max="1000" value="${t.xp}" onchange="updateTaskField('${t.id}', 'xp', this.value)" style="width:72px;min-height:36px;padding:6px 8px;font-size:13.5px;" title="XP / Gold" />
+                  <select onchange="updateTaskField('${t.id}', 'sectionId', this.value)" style="min-height:36px;padding:4px 8px;font-size:12.5px;max-width:190px;">
+                    ${sectionOptionsHtml(t.sectionId)}
+                  </select>
+                  <select onchange="updateTaskField('${t.id}', 'freq', this.value)" style="min-height:36px;padding:4px 8px;font-size:12.5px;">
+                    <option value="daily" ${t.freq === 'daily' ? 'selected' : ''}>Daily</option>
+                    <option value="weekly" ${t.freq === 'weekly' ? 'selected' : ''}>Weekly</option>
+                    <option value="biweekly" ${t.freq === 'biweekly' ? 'selected' : ''}>Bi-Weekly</option>
+                    <option value="monthly" ${t.freq === 'monthly' ? 'selected' : ''}>Monthly</option>
+                    <option value="repeatable" ${t.freq === 'repeatable' ? 'selected' : ''}>Repeatable</option>
+                  </select>
+                  ${t.freq === 'daily' ? `
+                    <label style="display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--text-secondary);" title="Only show on Sat-Sun">
+                      <input type="checkbox" ${t.weekendOnly ? 'checked' : ''} onchange="updateTaskField('${t.id}', 'weekendOnly', this.checked)" style="width:16px;height:16px;" /> Wknd
+                    </label>
+                  ` : ''}
+                  <button class="undo-btn" onclick="deleteTask('${t.id}')">Remove</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="section-card" style="grid-column:1 / -1;">
+            <h2 class="card-title" style="margin-bottom:10px;">✨ Quick-Add Optional Chores &amp; Custom Prizes</h2>
+            <div class="admin-list" style="max-height:190px;margin-bottom:16px;">
               ${OPTIONAL_CHORE_POOL.map(opt => `
                 <div class="admin-item">
                   <div><strong>${escapeHtml(opt.name)}</strong><span class="chore-note"> · ${opt.freq} · ${opt.xp} XP</span></div>
                   <div style="display:flex;gap:4px;">
-                    <button class="undo-btn" onclick="addPoolChore('${opt.id}', 'A')">+ A</button>
-                    <button class="undo-btn" onclick="addPoolChore('${opt.id}', 'B')">+ B</button>
+                    <button class="undo-btn" onclick="addPoolChore('${opt.id}', 'loadout_A')">+ A</button>
+                    <button class="undo-btn" onclick="addPoolChore('${opt.id}', 'loadout_B')">+ B</button>
+                    <button class="undo-btn" onclick="addPoolChore('${opt.id}', 'the_bois')">+ Bois</button>
                   </div>
                 </div>
               `).join('')}
@@ -4222,58 +4060,10 @@
             <div class="form-row">
               <input id="newPrizeName" placeholder="Reward name..." style="flex:2;min-width:150px;" />
               <input id="newPrizeCost" type="number" value="250" min="25" max="10000" style="width:92px;" />
-            </div>
-            <div class="form-row">
               <input id="newPrizeDesc" placeholder="Short description..." style="flex:2;min-width:150px;" />
               <select id="newPrizeTier"><option value="Tier 1">Tier 1</option><option value="Tier 2">Tier 2</option><option value="Tier 3">Tier 3</option><option value="Co-op">Co-op</option></select>
               <button class="primary-btn" onclick="addCustomPrize()">+ Prize</button>
             </div>
-          </div>
-
-          <div class="section-card" style="grid-column:1 / -1;">
-            <h2 class="card-title" style="margin-bottom:6px;">🗂️ Custom Sections &amp; Tasks</h2>
-            <p class="card-subtitle" style="margin-bottom:12px;">Create your own sections (like Garden, Car Care, Study, or Weekend Projects) — they appear right on the Quest Board!</p>
-            <div class="form-row">
-              <select id="newSectionIcon" style="width:76px;">
-                <option value="🌿">🌿</option>
-                <option value="🍽️">🍽️</option>
-                <option value="🐾">🐾</option>
-                <option value="🏡">🏡</option>
-                <option value="📚">📚</option>
-                <option value="🚗">🚗</option>
-                <option value="🪴">🪴</option>
-                <option value="✨">✨</option>
-              </select>
-              <input id="newSectionTitle" placeholder="New section name (e.g. Garden & Plants)..." style="flex:2;min-width:180px;" />
-              <select id="newSectionCadence">
-                <option value="daily">Resets Daily</option>
-                <option value="weekly">Resets Weekly</option>
-                <option value="repeatable">Repeatable Anytime</option>
-              </select>
-              <button class="primary-btn" onclick="addCustomSection()">+ Create Section</button>
-            </div>
-
-            ${(state.customSections || []).length === 0 ? `
-              <div class="chore-note" style="padding:8px 0;">No custom sections yet. Create one above to add your own group of tasks!</div>
-            ` : (state.customSections || []).map(sec => `
-              <div style="margin-top:12px;padding:12px;border-radius:12px;background:var(--bg-surface-2);border:1px solid var(--border-subtle);">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-                  <strong>${escapeHtml(sec.icon)} ${escapeHtml(sec.title)} <span class="chore-note">(${sec.cadence})</span></strong>
-                  <button class="undo-btn" onclick="deleteCustomSection('${sec.id}')">Delete Section</button>
-                </div>
-                <div class="form-row" style="margin-bottom:8px;">
-                  <input id="secTaskName_${sec.id}" placeholder="Add task to ${escapeHtml(sec.title)}..." style="flex:2;min-width:160px;" />
-                  <input id="secTaskXp_${sec.id}" type="number" value="15" min="1" max="500" style="width:82px;" title="XP / Gold" />
-                  <button class="primary-btn" onclick="addCustomSectionTask('${sec.id}')">+ Add Task</button>
-                </div>
-                ${(sec.tasks || []).map(t => `
-                  <div class="admin-item" style="margin-bottom:4px;">
-                    <div><strong>${escapeHtml(t.name)}</strong><span class="chore-note"> · ${t.xp} XP</span></div>
-                    <button class="undo-btn" onclick="deleteCustomSectionTask('${sec.id}', '${t.id}')">Remove</button>
-                  </div>
-                `).join('')}
-              </div>
-            `).join('')}
           </div>
         </div>
       `;
@@ -4285,34 +4075,98 @@
     window.updateStealCutoff = function(timeStr) { if (!timeStr) return; const [h, m] = timeStr.split(':').map(Number); state.settings.stealCutoffHour = isNaN(h) ? 21 : h; state.settings.stealCutoffMinute = isNaN(m) ? 30 : m; saveState(); renderAll(); showToast(`⏰ Steal-a-Chore cutoff set to ${formatCutoffTime()}`); };
     window.updateCoverMultiplier = function(val) { const num = parseFloat(val); if (isNaN(num) || num < 1) return; state.settings.coverMultiplier = Math.round(num * 100) / 100; saveState(); renderAll(); showToast(`💛 Covered task multiplier set to ${state.settings.coverMultiplier}×`); };
     window.updateStealMultiplier = function(val) { const num = parseFloat(val); if (isNaN(num) || num < 1) return; state.settings.stealMultiplier = Math.round(num * 100) / 100; saveState(); renderAll(); showToast(`🦝 Stolen task multiplier set to ${state.settings.stealMultiplier}×`); };
-    window.advanceDailyRotation = function() {
-      state.rotation.dailyCycleIndex = ((state.rotation.dailyCycleIndex || 0) + 1) % DAILY_ROTATION_CYCLE.length;
-      state.dailyChores = createDefaultDailyChoreStates();
-      const dayNum = state.rotation.dailyCycleIndex + 1;
-      pushLog(`🔄 Daily rotation manually advanced to Day ${dayNum} of 3`, null, null);
-      showToast(`🔄 Daily rotation advanced to Day ${dayNum} of 3!`, 'success');
-      saveState(); renderAll();
-    };
+    window.updateDailyTarget = function(key, val) { const num = parseInt(val, 10); if (isNaN(num) || num < 1) return; state.settings[key] = num; saveState(); renderAll(); showToast('🎯 Daily XP / task target updated!', 'success'); };
+    window.updateFamilyCcEmail = function(val) { state.settings.familyCcEmail = (val || '').trim(); saveState(); showToast('📧 Family CC email saved!'); };
     window.refreshAppCache = function() { window.location.href = window.location.pathname + '?v=' + Date.now(); };
     window.toggleFiveDayBonus = function(checked) { state.settings.fiveDayMilestoneBonus = checked; saveState(); };
     window.toggleBiWeekly = function() { state.settings.biWeeklyActive = !state.settings.biWeeklyActive; saveState(); renderAll(); showToast(`🛏️ Bi-weekly bed sheets: ${state.settings.biWeeklyActive ? 'Active this week' : 'Off week'}`); };
-    window.manualSwapLoadouts = function() { state.rotation.p1Loadout = state.rotation.p1Loadout === 'A' ? 'B' : 'A'; pushLog(`🔄 Weekly Loadouts manually swapped`, null, null); showToast(`🔄 Swapped! ${state.players.p1.name} now has Weekly Loadout ${state.rotation.p1Loadout}.`, 'success'); saveState(); renderAll(); };
-    window.addCustomChore = function() {
-      const name = document.getElementById('newChoreName').value.trim();
-      const xp = parseInt(document.getElementById('newChoreXp').value, 10) || 20;
-      const lk = document.getElementById('newChoreLoadout').value;
-      const freq = document.getElementById('newChoreFreq').value;
-      if (!name) return;
-      state.loadouts[lk].chores.push({ id: 'custom_' + Date.now(), name, freq, xp, note: 'Custom chore', done: false, doneBy: null });
-      saveState(); renderAll(); showToast(`🌿 Added "${name}" to Loadout ${lk}`);
+    window.manualSwapLoadouts = function() { state.rotation.p1Loadout = state.rotation.p1Loadout === 'A' ? 'B' : 'A'; pushLog(`🔄 Weekly Loadouts manually swapped`, null, null); showToast(`🔄 Swapped! ${state.players.p1.name} now has Loadout ${state.rotation.p1Loadout}.`, 'success'); saveState(); renderAll(); };
+
+    window.addNewSection = function() {
+      const icon = document.getElementById('newSectionIcon')?.value || '🌿';
+      const title = (document.getElementById('newSectionTitle')?.value || '').trim();
+      const rawMode = document.getElementById('newSectionMode')?.value || 'shared';
+      if (!title) { showToast('Enter a section name first!'); return; }
+      let mode = rawMode, swapSlot = null;
+      if (rawMode.startsWith('weekly_swap:')) { mode = 'weekly_swap'; swapSlot = rawMode.split(':')[1] || 'A'; }
+      state.sections.push({ id: 'sec_' + Date.now(), title, icon, mode, swapSlot, builtin: false });
+      saveState(); renderAll(); showToast(`🗂️ Added section "${title}"!`, 'success');
     };
-    window.addPoolChore = function(optId, lk) {
+
+    window.updateSectionMode = function(secId, rawMode) {
+      const sec = state.sections.find(s => s.id === secId);
+      if (!sec) return;
+      if (rawMode.startsWith('weekly_swap:')) {
+        sec.mode = 'weekly_swap';
+        sec.swapSlot = rawMode.split(':')[1] || 'A';
+      } else {
+        sec.mode = rawMode;
+        sec.swapSlot = null;
+      }
+      saveState(); renderAll(); showToast(`Updated "${sec.title}" assignment mode!`, 'success');
+    };
+
+    window.deleteSection = function(secId) {
+      const sec = state.sections.find(s => s.id === secId);
+      if (!sec || sec.builtin) return;
+      state.tasks.forEach(t => { if (t.sectionId === secId) t.sectionId = 'shared_daily'; });
+      state.sections = state.sections.filter(s => s.id !== secId);
+      if (settingsSectionFilter === secId) settingsSectionFilter = 'ALL';
+      saveState(); renderAll(); showToast(`Removed section "${sec.title}" (tasks moved to Shared Dailies).`);
+    };
+
+    window.addNewTask = function() {
+      const name = (document.getElementById('newTaskName')?.value || '').trim();
+      const xp = Math.max(1, parseInt(document.getElementById('newTaskXp')?.value, 10) || 15);
+      const sectionId = document.getElementById('newTaskSection')?.value || 'loadout_A';
+      const freq = document.getElementById('newTaskFreq')?.value || 'daily';
+      const weekendOnly = Boolean(document.getElementById('newTaskWeekend')?.checked);
+      if (!name) { showToast('Enter a task name first!'); return; }
+      state.tasks.push({
+        id: 'task_' + Date.now(),
+        sectionId, name, freq, xp, note: '',
+        weekendOnly: freq === 'daily' ? weekendOnly : false,
+        done: false, doneBy: null, doneMode: null, awardHistory: []
+      });
+      saveState(); renderAll(); showToast(`🌿 Added "${name}" (+${xp} XP)!`, 'success');
+    };
+
+    window.updateTaskField = function(taskId, field, value) {
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      if (field === 'name') {
+        const clean = String(value || '').trim();
+        if (!clean) return;
+        task.name = clean;
+      } else if (field === 'xp') {
+        const num = parseInt(value, 10);
+        if (isNaN(num) || num < 1) return;
+        task.xp = num;
+      } else if (field === 'sectionId') {
+        task.sectionId = value;
+      } else if (field === 'freq') {
+        task.freq = value;
+        if (value !== 'daily') task.weekendOnly = false;
+      } else if (field === 'weekendOnly') {
+        task.weekendOnly = Boolean(value);
+      }
+      saveState(); renderAll(); showToast(`✓ Updated "${task.name}"`);
+    };
+
+    window.deleteTask = function(taskId) {
+      const task = state.tasks.find(t => t.id === taskId);
+      state.tasks = state.tasks.filter(t => t.id !== taskId);
+      saveState(); renderAll();
+      if (task) showToast(`Removed "${task.name}"`);
+    };
+
+    window.addPoolChore = function(optId, secId) {
       const opt = OPTIONAL_CHORE_POOL.find(o => o.id === optId); if (!opt) return;
-      if (state.loadouts[lk].chores.some(c => c.name === opt.name)) { showToast(`"${opt.name}" is already in Loadout ${lk}.`); return; }
-      state.loadouts[lk].chores.push({ id: opt.id + '_' + Date.now(), name: opt.name, freq: opt.freq, xp: opt.xp, note: '', done: false, doneBy: null });
-      saveState(); renderAll(); showToast(`✨ Added "${opt.name}" to Loadout ${lk}`);
+      if (state.tasks.some(t => t.name === opt.name && t.sectionId === secId)) { showToast(`"${opt.name}" is already in that section.`); return; }
+      state.tasks.push({ id: opt.id + '_' + Date.now(), sectionId: secId, name: opt.name, freq: opt.freq, xp: opt.xp, note: '', done: false, doneBy: null, doneMode: null, awardHistory: [] });
+      saveState(); renderAll(); showToast(`✨ Added "${opt.name}"!`);
     };
-    window.deleteChore = function(lk, choreId) { state.loadouts[lk].chores = state.loadouts[lk].chores.filter(c => c.id !== choreId); saveState(); renderAll(); };
+
     window.addCustomPrize = function() {
       const name = document.getElementById('newPrizeName').value.trim();
       const cost = parseInt(document.getElementById('newPrizeCost').value, 10) || 200;
@@ -4322,6 +4176,7 @@
       state.prizes.push({ id: 'pr_custom_' + Date.now(), tier, name, cost, desc, isCoop: tier === 'Co-op' });
       saveState(); renderAll(); showToast(`✨ Added prize "${name}"`);
     };
+
     window.exportBackup = function() {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -4338,7 +4193,7 @@
     window.confirmImportJson = function() {
       try {
         const parsed = JSON.parse(document.getElementById('importJsonArea').value);
-        if (!parsed.players || !parsed.loadouts) throw new Error('Invalid');
+        if (!parsed.players || !parsed.tasks) throw new Error('Invalid');
         state = Object.assign(createDefaultState(), parsed);
         ['p1', 'p2'].forEach(pid => { if (!state.players[pid].wardrobe) state.players[pid].wardrobe = defaultWardrobe(); });
         saveState(); applyTheme(); renderAll(); closeModal(); showToast('✅ Backup restored!', 'success');
@@ -4347,11 +4202,11 @@
     window.confirmResetAll = function() {
       openModal(`
         <h3 class="modal-title">⚠️ Reset All Dashboard Data?</h3>
-        <p style="margin:0;color:var(--text-secondary);">Clears all XP, Gold, streaks, wardrobe, badges, and custom chores back to defaults.</p>
+        <p style="margin:0;color:var(--text-secondary);">Clears all XP, Gold, streaks, wardrobe, badges, and custom chores back to fresh Sunday defaults.</p>
         <div class="modal-actions"><button class="secondary-btn" onclick="closeModal()">Cancel</button><button class="danger-btn" onclick="executeResetAll()">Yes, Reset Everything</button></div>
       `);
     };
-    window.executeResetAll = function() { state = createDefaultState(); saveState(); applyTheme(); renderAll(); closeModal(); showToast('Dashboard reset.'); };
+    window.executeResetAll = function() { state = createDefaultState(); saveState(); applyTheme(); renderAll(); closeModal(); showToast('Dashboard reset for a fresh start!'); };
 
     function switchTab(tabName) {
       currentTab = tabName;
@@ -4392,16 +4247,7 @@
 
     window.switchTab = switchTab;
     window.petCat = petCat;
-    window.completeDailyChore = completeDailyChore;
-    window.takeBackDailyChore = takeBackDailyChore;
-    window.completeLoadoutChore = completeLoadoutChore;
-    window.uncompleteLoadoutChore = uncompleteLoadoutChore;
     window.toggleHabit = toggleHabit;
-    window.completeDailyCatPlay = completeDailyCatPlay;
-    window.undoDailyCatPlay = undoDailyCatPlay;
-    window.claimBossBattle = claimBossBattle;
-    window.undoBossBattle = undoBossBattle;
-    window.claimSideQuest = claimSideQuest;
     window.activateStreakShield = activateStreakShield;
     window.triggerPrestige = triggerPrestige;
     window.openRedeemModal = openRedeemModal;
